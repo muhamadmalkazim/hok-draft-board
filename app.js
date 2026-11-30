@@ -302,6 +302,28 @@ function syncHeads(g,hideAll){
    data yang emang belum ada.
    ────────────────────────────────────────────────────────────── */
 function lanesOf(h){ return h?arr(h.lanes).filter(l=>LANES.includes(l)):[]; }
+/* Ditarik balik dari attic waktu Draft Pool butuh kesadaran lane. SATU hero
+   ngisi SATU lane, bukan semua lane yang dia bisa — lima pick isinya lima
+   lane. Hero yang pilihan lane-nya paling sedikit dikasih jatah duluan (dia
+   yang paling nggak bisa geser), terus tiap hero ambil lane pertama di
+   daftarnya yang masih kosong. */
+function laneAssign(hs){
+  const out=new Map();
+  arr(hs).filter(Boolean)
+    .map(h=>({h,ls:lanesOf(h)})).filter(x=>x.ls.length)
+    .sort((a,b)=>a.ls.length-b.ls.length)
+    .forEach(({h,ls})=>{ const f=ls.find(l=>!out.has(l)); if(f) out.set(f,h); });
+  return out;
+}
+function openLanes(picks){
+  const taken=laneAssign(arr(picks).map(id=>byId.get(id)));
+  return LANES.filter(l=>!taken.has(l));
+}
+function laneFree(id,open){
+  const ls=lanesOf(byId.get(id));
+  if(!ls.length) return true;
+  return ls.some(l=>open.includes(l));
+}
 /* SATU sumber kebenaran soal "lane mana yang udah keisi".
    Tiap hero cuma ngisi SATU lane, bukan semua lane yang dia bisa — lima pick
    isinya lima lane. Hero yang pilihan lane-nya paling sedikit dikasih jatah
@@ -3483,7 +3505,9 @@ function poolSave(now){
 }
 
 /* ---- gambar kolom pool ---- */
-function poolLane(lane){ return heroes.filter(h=>lanesOf(h)[0]===lane); }
+/* heroOrder: prioritas naik ke depan, gameta turun ke belakang. Jadi hero
+   yang paling sering kepake selalu di kiri baris lane-nya. */
+function poolLane(lane){ return heroes.filter(h=>lanesOf(h)[0]===lane).sort(heroOrder); }
 function poolBuild(){
   const box=$("poolBoard"); box.textContent="";
   POOL_SIDES.forEach(([side,title,tone])=>{
@@ -3518,6 +3542,7 @@ function poolPaint(){
   const bans=poolBans(gm), taken=poolTaken(gm);
   const picks={mine:poolPicks("mine"),theirs:poolPicks("theirs")};
 
+  const mk={mine:poolMarks("mine"),theirs:poolMarks("theirs")};
   [...$("poolBoard").querySelectorAll(".pt")].forEach(b=>{
     const side=b.dataset.side, id=b.dataset.id;
     const isPick=picks[side].has(id);                /* kekunci sepanjang seri */
@@ -3536,6 +3561,23 @@ function poolPaint(){
       :fin?nm+" — game udah komplit"
       :full?nm+" — jatah "+ph.n.toLowerCase()+" sisi ini udah penuh"
       :nm+" — klik buat "+(ph.p==="ban"?"nge-ban":"nge-pick");
+
+    /* Badge, bukan cincin nyala: sudut kanan atas aja biar nggak warna-warni.
+       C = ngalahin sekian pick sisi seberang, K = combo sama sekian pick sisi
+       ini, bintang = hero prioritas. Dihitung per kolom, jadi badge di kolom
+       lawan kebaca sebagai ancaman buat kita. */
+    const m=mk[side], c=locked?0:(m.beats.get(id)||0), k=locked?0:(m.syn.get(id)||0);
+    /* Lane cuma relevan pas MILIH pick. Pas nge-ban, yang diban itu yang
+       bahaya — lane-nya nggak ngaruh, jadi jangan diredupin. */
+    const fit=locked||!ph||ph.p==="ban"?true:laneFree(id,m.open);
+    let tag=b.querySelector(".ptag");
+    if(c||k){
+      if(!tag){ tag=document.createElement("span"); tag.className="ptag"; b.appendChild(tag); }
+      tag.textContent=c?"C"+(c>1?c:""):"K"+(k>1?k:"");
+      tag.className="ptag "+(c?"p-tc":"p-tk");
+    }else if(tag) tag.remove();
+    b.classList.toggle("p-prio",!!(byId.get(id)||{}).prio&&!locked);
+    b.classList.toggle("p-nolane",!locked&&!fit);
   });
   POOL_SIDES.forEach(([side])=>{
     const el=$("poolBoard").querySelector('.pn[data-side="'+side+'"]');
@@ -3551,7 +3593,7 @@ function poolPaint(){
       tn.dataset.side=side;
     }
   });
-  poolStatus(); poolHist();
+  poolStatus(); poolPanel(); poolHist();
 }
 function poolStatus(){
   const gm=poolCur(), pi=poolPhase(gm), fin=pi>=PPH.length;
@@ -3572,6 +3614,105 @@ function poolStatus(){
   $("poolUndo").disabled=!gm.log.length&&!gm.win&&poolSheet.g===0;
   const [m,t]=poolScore();
   $("poolScore").textContent=m+" – "+t;
+}
+
+/* ---- saran: counter / combo / prioritas ----
+   Arah relasinya gampang kebalik, jadi ditulis sekali di sini: yang diisi
+   user itu "hero ini LEMAH lawan siapa" (h.weak). Makanya buat nyari counter
+   dari pick musuh E, yang dibaca `E.weak` — itu justru daftar hero yang
+   NGALAHIN E. Combo dua arah, udah disimetrisin waktu roster dibangun.
+
+   Skornya nggak dibikin rumus rahasia. Yang diurutin cuma jumlah bukti:
+   berapa pick lawan yang dia kalahin, terus berapa pick kita yang dia
+   dukung, baru prioritas sebagai pemecah seri. Alasannya ikut ditampilin
+   mentah-mentah, biar kelihatan kalau datanya emang tipis. */
+function poolSideP(gm,side){ return gm.log.filter(e=>e.s===side&&e.ph[0]==="p").map(e=>e.id); }
+function poolMarks(side){
+  const gm=poolCur();
+  const own=poolSideP(gm,side), foe=poolSideP(gm,OTHER(side));
+  const beats=new Map(), syn=new Map();
+  foe.forEach(id=>{                     /* hero yang ngalahin pick lawan */
+    const e=byId.get(id); if(!e) return;
+    arr(e.weak).forEach(c=>beats.set(c,(beats.get(c)||0)+1));
+  });
+  own.forEach(id=>{                     /* hero yang nyambung sama pick kita */
+    const o=byId.get(id); if(!o) return;
+    arr(o.combo).forEach(c=>syn.set(c,(syn.get(c)||0)+1));
+  });
+  return {beats:beats,syn:syn,open:openLanes(own)};
+}
+/* kandidat = masih bisa diambil sisi ini, DAN lane-nya belum keisi pick kita */
+function poolCands(side,mk){
+  const gm=poolCur(), taken=poolTaken(gm), gbp=poolPicks(side);
+  return heroes.filter(h=>!taken.has(h.id)&&!gbp.has(h.id)&&laneFree(h.id,mk.open));
+}
+function poolRank(side){
+  const mk=poolMarks(side);
+  return poolCands(side,mk).map(h=>({
+      h:h, c:mk.beats.get(h.id)||0, k:mk.syn.get(h.id)||0, p:!!h.prio}))
+    .filter(x=>x.c||x.k||x.p)
+    .sort((a,b)=>(b.c-a.c)||(b.k-a.k)||((b.p?1:0)-(a.p?1:0))
+                 ||a.h.name.localeCompare(b.h.name))
+    .slice(0,6);
+}
+function poolWhy(x,side){
+  const gm=poolCur(), bits=[];
+  if(x.c){
+    const foe=poolSideP(gm,OTHER(side))
+      .filter(id=>arr((byId.get(id)||{}).weak).includes(x.h.id))
+      .map(id=>(byId.get(id)||{}).name).filter(Boolean);
+    bits.push("ngalahin "+foe.join(", "));
+  }
+  if(x.k){
+    const own=poolSideP(gm,side)
+      .filter(id=>arr((byId.get(id)||{}).combo).includes(x.h.id))
+      .map(id=>(byId.get(id)||{}).name).filter(Boolean);
+    bits.push("combo sama "+own.join(", "));
+  }
+  if(!bits.length&&x.p) bits.push("hero prioritas");
+  return bits.join(" · ");
+}
+/* Pas fase ban yang dicari kebalikannya: hero yang bakal nyusahin KITA.
+   Itu sama aja dengan daftar counter punya lawan, jadi dipanggil dari sisi
+   lawan dan dibaca sebagai ancaman. */
+function poolPanel(){
+  const box=$("poolSug"), head=$("poolSugHead");
+  const gm=poolCur(), pi=poolPhase(gm);
+  box.textContent="";
+  if(pi>=PPH.length){
+    head.textContent="Saran";
+    box.appendChild(Object.assign(document.createElement("p"),
+      {className:"sugnote",textContent:"Game udah komplit."}));
+    return;
+  }
+  const ban=PPH[pi].p==="ban";
+  const side=ban?"theirs":"mine";
+  head.textContent=ban?"Ancaman — layak diban":"Saran pick kita";
+  const list=poolRank(side);
+  if(!list.length){
+    const rel=heroes.some(h=>arr(h.weak).length||arr(h.combo).length);
+    box.appendChild(Object.assign(document.createElement("p"),{className:"sugnote",
+      textContent:rel?"Belum ada sinyal — pick pertama belum keluar."
+        :"Belum ada data counter/combo. Isi di tab Relasi dulu, baru saran di sini ada isinya."}));
+    return;
+  }
+  list.forEach(x=>{
+    const b=document.createElement("button"); b.type="button"; b.className="sugitem";
+    const d=portrait(x.h); d.className="ph si"; b.appendChild(d);
+    const col=document.createElement("span"); col.className="sugtxt";
+    const nm=document.createElement("b"); nm.textContent=x.h.name;
+    const wy=document.createElement("span"); wy.className="sugwhy"; wy.textContent=poolWhy(x,side);
+    col.append(nm,wy); b.appendChild(col);
+    const tags=document.createElement("span"); tags.className="sugtags";
+    if(x.p) tags.appendChild(Object.assign(document.createElement("i"),{className:"tg p-tprio",textContent:"\u2605"}));
+    if(x.c) tags.appendChild(Object.assign(document.createElement("i"),{className:"tg p-tc",textContent:"C"+x.c}));
+    if(x.k) tags.appendChild(Object.assign(document.createElement("i"),{className:"tg p-tk",textContent:"K"+x.k}));
+    b.appendChild(tags);
+    /* diklik langsung kepake — pas draft jalan nggak sempet nyari tile-nya */
+    b.onclick=()=>poolClick(ban?"mine":side,x.h.id);
+    b.title=(ban?"Ban ":"Pick ")+x.h.name;
+    box.appendChild(b);
+  });
 }
 
 /* ---- riwayat ---- */
