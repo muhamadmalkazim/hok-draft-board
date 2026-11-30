@@ -3344,36 +3344,114 @@ window.addEventListener("error",e=>{
 });
 
 /* ══════════════════════════ DRAFT POOL ══════════════════════════
-   Bentuknya niru lembar kertas yang emang dipakai: dua blok — pool kita di
-   atas, pool lawan di bawah — masing-masing kebagi lima baris lane. Hero
-   yang udah kepake dicoret.
+   Tiga kolom: pool kita, pool lawan, riwayat. Bentuknya niru lembar kertas
+   yang emang dipakai pas scrim — tiap sisi kebagi lima baris lane, hero yang
+   udah kepake dicoret.
 
-   Ini BUKAN papan draft berurutan. Yang dijawab di sini cuma satu
-   pertanyaan, dan itu pertanyaan yang paling sering muncul pas seri
-   panjang: "jungler gue masih sisa siapa, dan dia masih sisa siapa."
-   Dua sisi dicatat kepisah karena pool-nya emang kepisah — hero yang udah
-   kita pake masih boleh dipake lawan.                                    */
+   Yang bikin ini bukan sekadar daftar centang: dia ngikutin SEQ, 18 langkah
+   yang sama persis kayak draft beneran (ban 2+2, pick 3+3, ban 2+2, pick
+   2+2). Jadi app-nya tau tiap klik itu ban apa pick dan giliran siapa, dan
+   lo nggak bisa salah ngitung di tengah seri.
+
+   Dua jenis tanda, dan bedanya penting:
+     BAN  — merah, cuma buat game ini, dan nutup hero itu di KEDUA kolom
+            (sesuai aturan game: hero keban ilang buat dua tim).
+     PICK — dicoret, nempel SEPANJANG SERI, dan cuma di kolom tim yang make
+            (GBP: tim lawan masih boleh make hero yang udah kita pake).
+   Makanya ban disimpen per-game sementara pick dibaca dari semua game.    */
 const POOL_SIDES=[["mine","Pool kita","b"],["theirs","Pool lawan","r"]];
-let poolSheet=null, poolTimer=null, poolListOpen=false;
+const OTHER=s=>s==="mine"?"theirs":"mine";
+let poolSheet=null, poolTimer=null, poolListOpen=false, poolTouched=false;
 
+function poolGame(first){
+  return {first:first==="theirs"?"theirs":"mine",
+          slots:new Array(SEQ.length).fill(null), win:null};
+}
 function poolBlank(){
   const d=new Date();
   return {id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),
     at:Date.now(),
     date:d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate()),
-    vs:"", mine:[], theirs:[]};
+    vs:"", g:0, games:[poolGame("mine")]};
 }
 function poolFix(v){
   const b=poolBlank();
   if(!v||typeof v!=="object") return b;
-  const ok=a=>arr(a).filter(id=>typeof id==="string"&&byId.has(id));
+  const hid=x=>(typeof x==="string"&&byId.has(x))?x:null;
+  let games=arr(v.games).map(gm=>{
+    const g=poolGame(gm&&gm.first);
+    const sl=arr(gm&&gm.slots);
+    for(let i=0;i<SEQ.length;i++) g.slots[i]=hid(sl[i]);
+    /* slot diisi urut; kalau ada bolong di tengah (data lama/rusak),
+       rapetin ke kiri biar stepOf nggak nunjuk ke tempat yang salah */
+    const tight=g.slots.filter(Boolean);
+    for(let i=0;i<SEQ.length;i++) g.slots[i]=tight[i]||null;
+    g.win=(gm&&(gm.win==="mine"||gm.win==="theirs"))?gm.win:null;
+    return g;
+  });
+  /* lembar versi lama cuma punya mine[]/theirs[] tanpa urutan — taro aja di
+     slot pick game 1 sebisanya, biar coretannya nggak ilang */
+  if(!games.length){
+    const g=poolGame("mine");
+    const pk=i=>SEQ[i].p==="pick";
+    const mine=arr(v.mine).map(hid).filter(Boolean);
+    const theirs=arr(v.theirs).map(hid).filter(Boolean);
+    let a=0,c=0;
+    for(let i=0;i<SEQ.length;i++){
+      if(!pk(i)) continue;
+      const side=SEQ[i].s==="A"?"mine":"theirs";
+      if(side==="mine"&&a<mine.length) g.slots[i]=mine[a++];
+      if(side==="theirs"&&c<theirs.length) g.slots[i]=theirs[c++];
+    }
+    const tight=g.slots.filter(Boolean);
+    for(let i=0;i<SEQ.length;i++) g.slots[i]=tight[i]||null;
+    games=[g];
+  }
+  const g=Math.min(Math.max(0,Number(v.g)||0),games.length-1);
   return {id:str(v.id,b.id),at:Number(v.at)||b.at,date:str(v.date,b.date),
-    vs:str(v.vs,""),mine:ok(v.mine),theirs:ok(v.theirs)};
+          vs:str(v.vs,""),g:g,games:games};
 }
-/* Lembar disimpen DUA tempat: Supabase (biar kebaca dari laptop lain) dan
-   localStorage (biar kebaca pas wifi venue mati). Yang lokal bukan cache —
-   dia sumber yang sah waktu server nggak kejangkau, dan daftar lembar selalu
-   gabungan dua-duanya. Tanpa ini, satu wifi ngadat = daftar scrim kosong. */
+
+/* ---- baca keadaan ---- */
+const poolCur=()=>poolSheet.games[poolSheet.g];
+function poolStep(gm){ const i=gm.slots.indexOf(null); return i<0?SEQ.length:i; }
+function poolSide(gm,k){ return SEQ[k].s==="A"?gm.first:OTHER(gm.first); }
+const poolDone=gm=>poolStep(gm)>=SEQ.length;
+/* Pick punya DUA jangkauan, dan ini gampang kelewat:
+     1. di game yang lagi jalan — hero yang udah kepick ilang buat KEDUA tim.
+        Nggak mungkin dua tim maen Lv barengan di satu game.
+     2. sepanjang seri (GBP) — tapi cuma buat tim yang make. Hero yang kita
+        pake di game 1 masih boleh dipake lawan di game 2.
+   Dulu cuma nomor 2 yang kepasang, dan akibatnya dua tim bisa nge-pick hero
+   yang sama di game yang sama. */
+function poolPicks(side){          /* GBP: semua game, satu sisi */
+  const out=new Set();
+  poolSheet.games.forEach(gm=>SEQ.forEach((st,i)=>{
+    if(st.p==="pick"&&gm.slots[i]&&poolSide(gm,i)===side) out.add(gm.slots[i]);
+  }));
+  return out;
+}
+function poolTaken(gm){            /* game ini doang: ban + pick dua-duanya */
+  const out=new Set();
+  SEQ.forEach((st,i)=>{ if(gm.slots[i]) out.add(gm.slots[i]); });
+  return out;
+}
+function poolBans(gm){             /* game ini doang, kena dua kolom */
+  const out=new Set();
+  SEQ.forEach((st,i)=>{ if(st.p==="ban"&&gm.slots[i]) out.add(gm.slots[i]); });
+  return out;
+}
+function poolScore(){
+  let m=0,t=0;
+  poolSheet.games.forEach(gm=>{ if(gm.win==="mine")m++; else if(gm.win==="theirs")t++; });
+  return [m,t];
+}
+
+/* ---- nyimpen ----
+   Dua tempat: Supabase (biar kebaca dari laptop lain) dan localStorage (biar
+   kebaca pas wifi venue mati). Yang lokal bukan cache — dia sumber yang sah
+   waktu server nggak kejangkau, dan daftar lembar selalu gabungan dua-duanya.
+   Tanpa ini, satu wifi ngadat = daftar scrim kosong. */
 const POOL_KEEP=60;
 function poolIndex(){
   try{ const v=JSON.parse(localStorage.getItem("hokdraft.pools")||"[]");
@@ -3389,8 +3467,7 @@ function poolIndexPut(sh){
 }
 function poolSave(now){
   if(!poolSheet) return;
-  poolTouched=true;
-  poolSheet.at=Date.now();
+  poolTouched=true; poolSheet.at=Date.now();
   try{ localStorage.setItem("hokdraft.pool",JSON.stringify(poolSheet)); }catch(e){}
   poolIndexPut(poolSheet);
   clearTimeout(poolTimer);
@@ -3398,19 +3475,9 @@ function poolSave(now){
     .then(()=>markSaved(true)).catch(()=>markSaved(false));
   if(now) go(); else poolTimer=setTimeout(go,450);
 }
-const poolUsed=(side,id)=>poolSheet&&poolSheet[side].includes(id);
-function poolToggle(side,id){
-  if(!poolSheet) return;
-  const a=poolSheet[side], i=a.indexOf(id);
-  if(i>=0) a.splice(i,1); else a.push(id);
-  poolPaint(); poolSave();
-}
 
-/* satu baris lane: heronya diurut sama kayak di galeri lain, jadi posisinya
-   nggak geser-geser antar lembar dan matanya bisa hafal tempat */
-function poolLane(side,lane){
-  return heroes.filter(h=>lanesOf(h)[0]===lane);
-}
+/* ---- gambar kolom pool ---- */
+function poolLane(lane){ return heroes.filter(h=>lanesOf(h)[0]===lane); }
 function poolBuild(){
   const box=$("poolBoard"); box.textContent="";
   POOL_SIDES.forEach(([side,title,tone])=>{
@@ -3418,13 +3485,14 @@ function poolBuild(){
     blk.className="poolblk "+tone; blk.dataset.side=side;
     const hd=document.createElement("div"); hd.className="poolhd";
     const t=document.createElement("b"); t.textContent=title;
+    const turn=document.createElement("span"); turn.className="pturn"; turn.dataset.side=side;
     const n=document.createElement("span"); n.className="pn"; n.dataset.side=side;
-    hd.append(t,n); blk.appendChild(hd);
+    hd.append(t,turn,n); blk.appendChild(hd);
     LANES.forEach(l=>{
       const row=document.createElement("div"); row.className="poolrow";
       const lab=document.createElement("span"); lab.className="plane"; lab.textContent=LN[l];
       const wrap=document.createElement("div"); wrap.className="ptiles";
-      poolLane(side,l).forEach(h=>{
+      poolLane(l).forEach(h=>{
         const b=document.createElement("button"); b.type="button"; b.className="pt";
         b.dataset.id=h.id; b.dataset.side=side;
         b.appendChild(portrait(h));
@@ -3435,39 +3503,157 @@ function poolBuild(){
     });
     box.appendChild(blk);
   });
-  poolPaint();
 }
-/* dicat ulang tanpa ngebangun ulang: 240 tombol kalau dibikin ulang tiap
-   klik bakal kerasa patah-patah */
+/* Dicat ulang tanpa dibangun ulang: 240 tombol kalau dibikin ulang tiap klik
+   bakal kerasa patah-patah. */
 function poolPaint(){
   if(!poolSheet) return;
+  const gm=poolCur(), k=poolStep(gm), fin=poolDone(gm);
+  const act=fin?null:poolSide(gm,k), ph=fin?null:SEQ[k].p;
+  const bans=poolBans(gm), taken=poolTaken(gm);
+  const picks={mine:poolPicks("mine"),theirs:poolPicks("theirs")};
+
   [...$("poolBoard").querySelectorAll(".pt")].forEach(b=>{
-    const on=poolUsed(b.dataset.side,b.dataset.id);
-    b.classList.toggle("used",on);
-    const h=byId.get(b.dataset.id);
-    b.title=(h?h.name:b.dataset.id)+(on?" — udah kepake, klik buat batal":" — klik buat nyoret");
+    const side=b.dataset.side, id=b.dataset.id;
+    const isPick=picks[side].has(id);                 /* kekunci selamanya */
+    const isBan=!isPick&&bans.has(id);                /* merah, game ini */
+    const isGone=!isPick&&!isBan&&taken.has(id);      /* kepick sisi lain, game ini */
+    b.classList.toggle("pick",isPick);
+    b.classList.toggle("ban",isBan);
+    b.classList.toggle("taken",isGone);
+    const locked=isPick||isBan||isGone||!act||side!==act;
+    b.classList.toggle("off",locked);
+    b.disabled=locked;
+    const h=byId.get(id), nm=h?h.name:id;
+    b.title=isPick?nm+" — udah kita pick, kekunci sampe seri selesai"
+      :isBan?nm+" — keban game ini"
+      :isGone?nm+" — udah kepick sisi lain di game ini"
+      :locked?nm:nm+" — klik buat "+(ph==="ban"?"nge-ban":"nge-pick");
   });
   POOL_SIDES.forEach(([side])=>{
     const el=$("poolBoard").querySelector('.pn[data-side="'+side+'"]');
-    if(el) el.textContent=poolSheet[side].length+" kepake";
+    if(el) el.textContent=picks[side].size+" kepick";
+    const tn=$("poolBoard").querySelector('.pturn[data-side="'+side+'"]');
+    if(tn){ const on=side===act;
+      tn.textContent=on?(ph==="ban"?"GILIRAN BAN":"GILIRAN PICK"):"";
+      tn.className="pturn"+(on?" on "+(ph==="ban"?"ban":"pick"):""); tn.dataset.side=side; }
+    const blk=$("poolBoard").querySelector('.poolblk[data-side="'+side+'"]');
+    if(blk) blk.classList.toggle("idle",!!act&&side!==act);
   });
-  const tot=poolSheet.mine.length+poolSheet.theirs.length;
-  $("poolCount").textContent=tot?tot+" hero kecoret":"belum ada yang kecoret";
+  poolStatus(); poolHist();
 }
-function poolRender(){
-  if(!poolSheet) poolSheet=poolBlank();
-  if(document.activeElement!==$("poolVs")) $("poolVs").value=poolSheet.vs;
-  $("poolDate").value=poolSheet.date;
-  const dl=$("poolTeams"); dl.textContent="";
-  teams.forEach(t=>{ const o=document.createElement("option"); o.value=t.name; dl.appendChild(o); });
-  if(!$("poolBoard").children.length) poolBuild(); else poolPaint();
+function poolStatus(){
+  const gm=poolCur(), k=poolStep(gm), fin=poolDone(gm);
+  const ph=PHASES.find(p=>k>=p.a&&k<p.b);
+  const el=$("poolStatus");
+  if(fin){
+    el.textContent=gm.win
+      ?"Game "+(poolSheet.g+1)+" selesai — "+(gm.win==="mine"?"kita menang":"lawan menang")
+      :"Game "+(poolSheet.g+1)+" komplit. Siapa yang menang?";
+    el.className="poolstatus"+(gm.win?"":" ask");
+  }else{
+    const who=poolSide(gm,k)==="mine"?"kita":"lawan";
+    el.textContent="Game "+(poolSheet.g+1)+" · "+(ph?ph.n:"")+" · langkah "+(k+1)+"/"+SEQ.length
+      +" · "+(SEQ[k].p==="ban"?"BAN":"PICK")+" giliran "+who;
+    el.className="poolstatus "+SEQ[k].p;
+  }
+  $("poolUndo").disabled=k===0&&poolSheet.g===0;
+  const [m,t]=poolScore();
+  $("poolScore").textContent=m+" – "+t;
 }
-/* Dua tahap, dan urutannya penting. Yang lokal dibaca SEBELUM layar
-   digambar, jadi habis refresh lembarnya langsung ada — nggak kedip kosong
-   dulu nungguin jaringan. Yang dari server nyusul belakangan dan cuma
-   dipakai kalau memang lebih baru DAN user belum nyentuh apa-apa; kalau dia
-   udah nyoret sambil nunggu, coretannya yang menang. */
-let poolTouched=false;
+
+/* ---- riwayat ---- */
+function poolHist(){
+  const box=$("poolHist"); box.textContent="";
+  poolSheet.games.forEach((gm,gi)=>{
+    const c=document.createElement("div");
+    c.className="hgame"+(gi===poolSheet.g?" on":"")+(gm.win?" "+gm.win:"");
+    const hd=document.createElement("div"); hd.className="hgh";
+    const t=document.createElement("b"); t.textContent="Game "+(gi+1);
+    const r=document.createElement("span"); r.className="hres";
+    r.textContent=gm.win?(gm.win==="mine"?"Menang":"Kalah"):(poolDone(gm)?"—":"jalan");
+    const fp=document.createElement("span"); fp.className="hfp";
+    fp.textContent="FP: "+(gm.first==="mine"?"kita":"lawan");
+    hd.append(t,r,fp); c.appendChild(hd);
+
+    ["mine","theirs"].forEach(side=>{
+      const row=document.createElement("div"); row.className="hside "+(side==="mine"?"b":"r");
+      const lab=document.createElement("span"); lab.className="hlab";
+      lab.textContent=side==="mine"?"Kita":"Lawan";
+      const pk=document.createElement("div"); pk.className="hicons";
+      SEQ.forEach((st,i)=>{
+        if(!gm.slots[i]||poolSide(gm,i)!==side) return;
+        const h=byId.get(gm.slots[i]); if(!h) return;
+        const d=portrait(h); d.className="ph hi"+(st.p==="ban"?" banned":"");
+        d.title=h.name+(st.p==="ban"?" (ban)":"");
+        pk.appendChild(d);
+      });
+      row.append(lab,pk); c.appendChild(row);
+    });
+
+    if(poolDone(gm)&&!gm.win){
+      const ask=document.createElement("div"); ask.className="hask";
+      const q=document.createElement("span"); q.textContent="Siapa yang menang?";
+      const a=document.createElement("button"); a.type="button"; a.className="pill sm"; a.textContent="Kita";
+      const b2=document.createElement("button"); b2.type="button"; b2.className="pill sm"; b2.textContent="Lawan";
+      a.onclick=()=>poolWin(gi,"mine"); b2.onclick=()=>poolWin(gi,"theirs");
+      ask.append(q,a,b2); c.appendChild(ask);
+    }
+    if(gi!==poolSheet.g){
+      c.onclick=e=>{ if(e.target.closest("button")) return;
+        poolSheet.g=gi; poolPaint(); poolSave(); };
+    }
+    box.appendChild(c);
+  });
+  const nx=$("poolNext");
+  const gm=poolCur();
+  nx.hidden=!(poolDone(gm)&&gm.win&&poolSheet.g===poolSheet.games.length-1);
+}
+function poolWin(gi,who){
+  poolSheet.games[gi].win=who;
+  poolPaint(); poolSave(true);
+  toast("Game "+(gi+1)+": "+(who==="mine"?"kita":"lawan")+" menang.");
+}
+/* Sisi first-pick ditukar tiap game — itu yang biasa kejadian di scrim.
+   Bisa dibalik manual lewat tombol FP kalau scrim-nya nggak gitu. */
+function poolNextGame(){
+  const last=poolSheet.games[poolSheet.games.length-1];
+  poolSheet.games.push(poolGame(OTHER(last.first)));
+  poolSheet.g=poolSheet.games.length-1;
+  poolPaint(); poolSave(true);
+  toast("Game "+poolSheet.games.length+" dimulai. Ban balik normal, pick tetep kekunci.");
+}
+function poolFlipFirst(){
+  const gm=poolCur();
+  if(poolStep(gm)>0){ toast("Game udah jalan — undo dulu sampe kosong buat tuker first pick."); return; }
+  gm.first=OTHER(gm.first); poolPaint(); poolSave();
+}
+function poolUndo(){
+  const gm=poolCur(), k=poolStep(gm);
+  if(k>0){
+    if(gm.win){ gm.win=null; poolPaint(); poolSave(); return; }
+    gm.slots[k-1]=null; poolPaint(); poolSave(); return;
+  }
+  /* langkah 0 dan game masih kosong: buang game ini, balik ke game sebelumnya */
+  if(poolSheet.g>0&&poolSheet.games.length>1){
+    poolSheet.games.pop(); poolSheet.g=poolSheet.games.length-1;
+    const prev=poolCur(); prev.win=null;
+    poolPaint(); poolSave();
+  }
+}
+function poolClick(side,id){
+  const gm=poolCur(), k=poolStep(gm);
+  if(poolDone(gm)) return;
+  if(poolSide(gm,k)!==side) return;
+  gm.slots[k]=id;
+  poolPaint(); poolSave();
+}
+
+/* ---- muat ----
+   Dua tahap, dan urutannya penting. Yang lokal dibaca SEBELUM layar digambar,
+   jadi habis refresh lembarnya langsung ada — nggak kedip kosong dulu
+   nungguin jaringan. Yang dari server nyusul belakangan dan cuma dipakai
+   kalau memang lebih baru DAN user belum nyentuh apa-apa. */
 function poolLoadLocal(){
   let v=null;
   try{ const r=localStorage.getItem("hokdraft.pool"); if(r) v=JSON.parse(r); }catch(e){}
@@ -3481,11 +3667,19 @@ async function poolSyncRemote(){
     const data=d&&(d.data!==undefined?d.data:d);
     if(!data||typeof data!=="object") return;
     const f=poolFix(data);
-    if(f.id!==id||poolTouched) return;
-    if((f.at||0)<=(poolSheet.at||0)) return;
+    if(f.id!==id||poolTouched||(f.at||0)<=(poolSheet.at||0)) return;
     poolSheet=f; poolIndexPut(f);
     if(view==="pool") poolRender();
   }catch(e){}
+}
+function poolRender(){
+  if(!poolSheet) poolSheet=poolBlank();
+  if(document.activeElement!==$("poolVs")) $("poolVs").value=poolSheet.vs;
+  $("poolDate").value=poolSheet.date;
+  const dl=$("poolTeams"); dl.textContent="";
+  teams.forEach(t=>{ const o=document.createElement("option"); o.value=t.name; dl.appendChild(o); });
+  if(!$("poolBoard").children.length) poolBuild();
+  poolPaint();
 }
 async function poolSheets(){
   const m=new Map();
@@ -3523,21 +3717,27 @@ async function poolShowList(){
   all.forEach(s=>{
     const b=document.createElement("button"); b.type="button"; b.className="poolitem";
     if(s.id===poolSheet.id) b.classList.add("on");
-    const t=document.createElement("b"); t.textContent=s.vs||"Tanpa nama lawan";
+    let m=0,t=0; s.games.forEach(g=>{ if(g.win==="mine")m++; else if(g.win==="theirs")t++; });
+    const t1=document.createElement("b"); t1.textContent=s.vs||"Tanpa nama lawan";
     const d=document.createElement("span"); d.className="pd"; d.textContent=s.date;
     const n=document.createElement("span"); n.className="pc";
-    n.textContent=s.mine.length+" / "+s.theirs.length+" kecoret";
-    b.append(t,d,n);
-    b.onclick=()=>{ poolSheet=s; poolRender(); poolShowList(); toast("Lembar "+(s.vs||s.date)+" kebuka."); };
+    n.textContent=s.games.length+" game · "+m+"–"+t;
+    b.append(t1,d,n);
+    b.onclick=()=>{ poolSheet=s; poolTouched=true; poolRender(); poolShowList();
+                    toast("Lembar "+(s.vs||s.date)+" kebuka."); };
     box.appendChild(b);
   });
 }
+
 $("poolBoard").addEventListener("click",e=>{
-  const b=e.target.closest(".pt"); if(!b) return;
-  poolToggle(b.dataset.side,b.dataset.id);
+  const b=e.target.closest(".pt"); if(!b||b.disabled) return;
+  poolClick(b.dataset.side,b.dataset.id);
 });
 $("poolVs").oninput=e=>{ poolSheet.vs=e.target.value; poolSave(); };
 $("poolDate").onchange=e=>{ poolSheet.date=e.target.value; poolSave(); };
+$("poolUndo").onclick=poolUndo;
+$("poolNext").onclick=poolNextGame;
+$("poolFlip").onclick=poolFlipFirst;
 $("poolNew").onclick=()=>{
   poolSheet=poolBlank(); poolRender(); poolSave(true);
   toast("Lembar baru. Yang lama tetep kesimpen.");
@@ -3547,8 +3747,8 @@ let poolArm=0;
 $("poolClear").onclick=()=>{
   if(Date.now()>poolArm){ poolArm=Date.now()+3000; $("poolClear").textContent="Yakin? Klik lagi"; return; }
   poolArm=0; $("poolClear").textContent="Kosongin";
-  poolSheet.mine=[]; poolSheet.theirs=[];
-  poolPaint(); poolSave(); toast("Coretan dikosongin.");
+  poolSheet.g=0; poolSheet.games=[poolGame("mine")];
+  poolPaint(); poolSave(); toast("Semua game dikosongin.");
 };
 
 /* ---- boot ---- */
