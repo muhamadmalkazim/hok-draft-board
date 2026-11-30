@@ -302,11 +302,15 @@ function syncHeads(g,hideAll){
    data yang emang belum ada.
    ────────────────────────────────────────────────────────────── */
 function lanesOf(h){ return h?arr(h.lanes).filter(l=>LANES.includes(l)):[]; }
-/* Ditarik balik dari attic waktu Draft Pool butuh kesadaran lane. SATU hero
-   ngisi SATU lane, bukan semua lane yang dia bisa — lima pick isinya lima
-   lane. Hero yang pilihan lane-nya paling sedikit dikasih jatah duluan (dia
-   yang paling nggak bisa geser), terus tiap hero ambil lane pertama di
-   daftarnya yang masih kosong. */
+/* SATU hero ngisi SATU lane, bukan semua lane yang dia bisa — lima pick
+   isinya lima lane. Hero yang pilihan lane-nya paling sedikit dikasih jatah
+   duluan (dia yang paling nggak bisa geser), terus tiap hero ambil lane
+   pertama di daftarnya yang masih kosong.
+
+   Sekarang cuma kepake buat strip lane di simulasi. Dulu kepake juga buat
+   ngeredupin lane yang udah keisi di pool — itu dicabut: kalau semua klik
+   dilakuin dari satu kolom, satu baris yang menggelap itu ganggu, bukan
+   ngebantu. Strip lane ngasih info yang sama tanpa nutupin apa-apa. */
 function laneAssign(hs){
   const out=new Map();
   arr(hs).filter(Boolean)
@@ -314,15 +318,6 @@ function laneAssign(hs){
     .sort((a,b)=>a.ls.length-b.ls.length)
     .forEach(({h,ls})=>{ const f=ls.find(l=>!out.has(l)); if(f) out.set(f,h); });
   return out;
-}
-function openLanes(picks){
-  const taken=laneAssign(arr(picks).map(id=>byId.get(id)));
-  return LANES.filter(l=>!taken.has(l));
-}
-function laneFree(id,open){
-  const ls=lanesOf(byId.get(id));
-  if(!ls.length) return true;
-  return ls.some(l=>open.includes(l));
 }
 /* SATU sumber kebenaran soal "lane mana yang udah keisi".
    Tiap hero cuma ngisi SATU lane, bukan semua lane yang dia bisa — lima pick
@@ -3581,7 +3576,6 @@ function poolPaint(){
     if(c||kk) b.title+=" · "+poolWhy({h:byId.get(id),c:c,k:kk,p:false},side);
     /* Lane cuma relevan pas MILIH pick. Pas nge-ban, yang diban itu yang
        bahaya — lane-nya nggak ngaruh, jadi jangan diredupin. */
-    const fit=locked||!ph||ph.p==="ban"?true:laneFree(id,m.open);
     let tag=b.querySelector(".ptag");
     if(c||kk){
       if(!tag){ tag=document.createElement("span"); tag.className="ptag"; b.appendChild(tag); }
@@ -3591,7 +3585,6 @@ function poolPaint(){
     b.classList.toggle("p-c",!!c);
     b.classList.toggle("p-k",!c&&!!kk);
     b.classList.toggle("p-prio",!!(byId.get(id)||{}).prio&&!locked);
-    b.classList.toggle("p-nolane",!locked&&!fit);
   });
   POOL_SIDES.forEach(([side])=>{
     const el=$("poolBoard").querySelector('.pn[data-side="'+side+'"]');
@@ -3650,7 +3643,7 @@ function poolMarks(side){
     const o=byId.get(id); if(!o) return;
     arr(o.combo).forEach(c=>syn.set(c,(syn.get(c)||0)+1));
   });
-  return {beats:beats,syn:syn,open:openLanes(own)};
+  return {beats:beats,syn:syn};
 }
 function poolWhy(x,side){
   const gm=poolCur(), bits=[];

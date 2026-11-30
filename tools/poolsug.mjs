@@ -69,7 +69,7 @@ ok("kita pick ALLY -> PARTNER dapet badge K", /p-tk/.test(ktag), ktag);
 const laneOut=await p.evaluate(x=>{
   const e=document.querySelector(`.poolblk[data-side="mine"] .pt[data-id="${x}"]`);
   return {cls:[...e.classList].join("+"),
-    open:openLanes(poolSideP(poolCur(),"mine")).join(","),
+    open:LANES.filter(l=>!laneAssign(poolSideP(poolCur(),'mine').map(i=>byId.get(i))).has(l)).join(","),
     inRank:false};},ids.partner);
 ok("jungle ilang dari lane kosong", !laneOut.open.includes("jungle"), laneOut.open);
 
@@ -119,7 +119,7 @@ await p.evaluate(()=>{ heroes.forEach(h=>{h.weak=[];h.combo=[];h.prio=false;});
 await p.waitForTimeout(400);
 const bphase=await p.evaluate(()=>({ph:PPH[poolPhase(poolCur())].k,
   dim:document.querySelectorAll('.poolblk[data-side="mine"] .pt.p-nolane').length,
-  open:openLanes(poolSideP(poolCur(),"mine")).length}));
+  open:LANES.filter(l=>!laneAssign(poolSideP(poolCur(),'mine').map(i=>byId.get(i))).has(l)).length}));
 ok("di fase Ban 2, lane udah kepake sebagian", bphase.ph==="b2"&&bphase.open<5, JSON.stringify(bphase));
 ok("tapi ga ada yang diredupin gara-gara lane pas nge-ban", bphase.dim===0, bphase.dim);
 

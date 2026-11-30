@@ -13,7 +13,18 @@ const geo=await p.evaluate(()=>{
     canScroll:v.scrollHeight>v.clientHeight+40,
     overflow:getComputedStyle(v).overflowY};});
 ok("view-nya emang bisa discroll", geo.canScroll&&geo.overflow==="auto", JSON.stringify(geo));
-ok("isinya lebih panjang dari satu layar", geo.scrollH/geo.clientH>1.4, (geo.scrollH/geo.clientH).toFixed(2)+"x");
+// he chose a compact board over a tall page, so what matters is that the two
+// teams fit in ONE page width and the portraits stay modest
+const shape=await p.evaluate(()=>{
+  const s=[...document.querySelectorAll(".dside")].map(e=>e.getBoundingClientRect());
+  const pick=document.querySelector(".dav").getBoundingClientRect();
+  return {sideBySide:s.length===2&&Math.abs(s[0].top-s[1].top)<4,
+    pickW:+pick.width.toFixed(0), simH:+document.getElementById("poolSimCard")
+      .getBoundingClientRect().height.toFixed(0), screen:window.innerHeight};});
+ok("dua tim sejajar dalam satu lebar halaman", shape.sideBySide, JSON.stringify(shape));
+ok("portret pick ukuran wajar (<140px)", shape.pickW<140, shape.pickW+"px");
+ok("kartu simulasi ga makan setengah layar", shape.simH<shape.screen*0.5,
+   shape.simH+" dari "+shape.screen);
 
 // --- empty board: 8 ban slots + 10 pick slots, nothing filled
 let st=await p.evaluate(()=>({sides:document.querySelectorAll(".dside").length,
@@ -50,7 +61,7 @@ const g=await p.evaluate(()=>{
        keuji */
     let t=null;
     if(ph.p==="pick"){
-      const open=openLanes(poolSideP(gm,side));
+      const open=LANES.filter(l=>!laneAssign(poolSideP(gm,side).map(i=>byId.get(i))).has(l));
       t=[...document.querySelectorAll(`.poolblk[data-side="${side}"] .pt:not(:disabled)`)]
         .find(e=>{const l=lanesOf(byId.get(e.dataset.id))[0]; return open.includes(l);});
     }

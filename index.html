@@ -1239,8 +1239,14 @@ body.ddon{cursor:grabbing;user-select:none}
 
 /* keambil sisi lain di game ini: ilang buat game ini doang, dan BUKAN
    coretan kita — makanya redup tanpa tanda apa-apa. Game depan balik normal. */
+/* Keambil sisi lain di game ini. Dulu diredupin sampe .17 dan itu bikin
+   petaknya jadi lubang hitam — ganggu kalau semua klik dilakuin dari satu
+   kolom. Sekarang masih kebaca, cuma diabuin plus strip netral kecil. */
 .pt.p-gone{box-shadow:none;background:var(--sunk)}
-.pt.p-gone .ph{opacity:.17;filter:grayscale(1)}
+.pt.p-gone .ph{opacity:.46;filter:grayscale(1)}
+.pt.p-gone::after{content:"";position:absolute;left:24%;right:24%;top:50%;height:3px;
+  margin-top:-1.5px;border-radius:3px;background:var(--ink-dim);
+  box-shadow:0 0 0 1.5px rgba(0,0,0,.35)}
 
 /* ---- kolom riwayat ---- */
 .poolside{background:var(--track);border-radius:20px;padding:13px 15px 15px;
@@ -1303,9 +1309,6 @@ body.ddon{cursor:grabbing;user-select:none}
 .pt.p-c{box-shadow:inset 0 0 0 3px #e03a2f,0 0 0 2px rgba(224,58,47,.33),var(--lift-sm)}
 .pt.p-k{box-shadow:inset 0 0 0 3px #3b86d6,0 0 0 2px rgba(59,134,214,.33),var(--lift-sm)}
 .pt.p-c.p-prio,.pt.p-k.p-prio{}
-/* lane-nya udah keisi pick kita — masih bisa diklik, cuma diturunin
-   perhatiannya, soalnya pick keenam di lane yang sama itu hampir selalu salah */
-.pt.p-nolane .ph{opacity:.52}
 .ptag{position:absolute;right:-1px;bottom:-1px;z-index:4;min-width:19px;height:18px;
   padding:0 4px;border-radius:7px 0 9px 0;font-size:11px;font-weight:900;line-height:18px;
   text-align:center;color:#fff;letter-spacing:.01em;
@@ -1322,10 +1325,13 @@ body.ddon{cursor:grabbing;user-select:none}
 .simphase.p-isban{background:var(--red-tint);color:var(--red-deep)}
 .simphase.p-ispick{background:var(--blue-tint);color:var(--blue-deep)}
 
-/* Dua sisi DITUMPUK, pick-nya MENYAMPING — ini bentuk draft beneran.
-   Versi sebelumnya pick-nya ditumpuk ke bawah dan itu salah. */
-.dsim{display:flex;flex-direction:column;gap:16px}
-.dside{background:var(--track);border-radius:20px;padding:14px 17px 16px;
+/* Dua tim muat dalam satu lebar halaman, pick-nya menyamping. Sempat
+   ditumpuk atas-bawah biar halamannya panjang — hasilnya portretnya segede
+   poster dan nggak kebaca sebagai papan draft. Lebar halaman yang nentuin
+   ukurannya, bukan target tinggi. */
+.dsim{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:1060px){.dsim{grid-template-columns:minmax(0,1fr)}}
+.dside{background:var(--track);border-radius:18px;padding:12px 14px 13px;
   position:relative;overflow:hidden;min-width:0}
 .dside::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px}
 .dside.b::before{background:var(--blue)}
@@ -1336,7 +1342,7 @@ body.ddon{cursor:grabbing;user-select:none}
   border-radius:999px;background:var(--ink);color:var(--panel)}
 .dcnt{margin-left:auto;font-size:12px;color:var(--ink-mid);font-weight:600;
   font-variant-numeric:tabular-nums;white-space:nowrap}
-.drow{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;
+.drow{display:grid;grid-template-columns:34px minmax(0,1fr);gap:9px;
   align-items:center;padding:5px 0;min-width:0}
 .dlab{font-size:9px;font-weight:800;letter-spacing:.14em;color:var(--ink-dim);
   opacity:.7;text-align:right}
@@ -1350,30 +1356,30 @@ body.ddon{cursor:grabbing;user-select:none}
 .dslot .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .dslot.on{box-shadow:var(--lift-sm)}
 /* ban kekunci tampilannya sama kayak di pool: merah, nggak abu-abu */
-.drow.p-bans .dslot{aspect-ratio:1/1;max-width:96px}
+.drow.p-bans .dslot{aspect-ratio:1/1;max-width:54px}
 .drow.p-bans .dslot.on{background:#d2322b;box-shadow:inset 0 0 0 2px #ff6a5e}
 .drow.p-bans .dslot.on .ph{opacity:.42;filter:grayscale(1) contrast(.7)}
 /* lima baris pick, ditumpuk — ini yang ngasih papan ini tinggi beneran
    dan bikin kebaca kayak layar draft, bukan deretan ikon kecil */
 .drow.stack{align-items:start}
-.drow.stack .dlab{padding-top:72px}
-.dpicks{display:flex;gap:10px;min-width:0}
-.dpick{flex:1 1 0;min-width:0;background:var(--sunk);border-radius:16px;
-  padding:9px 9px 11px;position:relative;display:flex;flex-direction:column;gap:7px}
+.drow.stack .dlab{padding-top:34px}
+.dpicks{display:flex;gap:6px;min-width:0}
+.dpick{flex:1 1 0;min-width:0;background:var(--sunk);border-radius:11px;
+  padding:5px 5px 7px;position:relative;display:flex;flex-direction:column;gap:4px}
 .dpick.on{background:var(--raised);box-shadow:var(--lift-sm),var(--gloss)}
-.dnum{position:absolute;left:12px;top:12px;z-index:3;min-width:19px;height:19px;
-  border-radius:6px;background:rgba(0,0,0,.55);color:#fff;font-size:10.5px;
-  font-weight:800;line-height:19px;text-align:center;font-variant-numeric:tabular-nums}
-.dav{width:100%;aspect-ratio:1/1;border-radius:12px;overflow:hidden;position:relative;
+.dnum{position:absolute;left:8px;top:8px;z-index:3;min-width:15px;height:15px;
+  border-radius:5px;background:rgba(0,0,0,.6);color:#fff;font-size:9px;
+  font-weight:800;line-height:15px;text-align:center;font-variant-numeric:tabular-nums}
+.dav{width:100%;aspect-ratio:1/1;border-radius:9px;overflow:hidden;position:relative;
   background:var(--track)}
 .dav .ph{position:absolute;inset:0;display:grid;place-items:center;
-  overflow:hidden;font-size:30px}
+  overflow:hidden;font-size:17px}
 .dav .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .dtx{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:center}
-.dtx b{font-size:15px;font-weight:700;overflow:hidden;
+.dtx b{font-size:11.5px;font-weight:700;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap}
-.dtx b.dim{color:var(--ink-dim);font-weight:600;font-size:12.5px}
-.dln{font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;
+.dtx b.dim{color:var(--ink-dim);font-weight:600;font-size:10px}
+.dln{font-size:8.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;
   color:var(--ink-dim)}
 .dln.warn{color:var(--red)}
 
@@ -2143,7 +2149,7 @@ function monogram(n){ return (n.replace(/[^A-Za-z]/g,"").slice(0,2)||"?").toUppe
 
 /* ---- persistence ---- */
 const LS="hokdraft.v1";
-const APP_VER="b876a0a4";   /* diisi pas build */
+const APP_VER="bcb0e6c9";   /* diisi pas build */
 /* id ikut ditulis supaya dokumennya bisa dikenali tanpa lihat path-nya */
 function heroDoc(h){ return {id:h.id,name:h.name,lanes:h.lanes,dmg:h.dmg,img:h.img||null,prio:!!h.prio,offmeta:!!h.offmeta,
   weak:h.weak||[],combo:h.combo||[],custom:!!h.custom}; }
@@ -2303,11 +2309,15 @@ function syncHeads(g,hideAll){
    data yang emang belum ada.
    ────────────────────────────────────────────────────────────── */
 function lanesOf(h){ return h?arr(h.lanes).filter(l=>LANES.includes(l)):[]; }
-/* Ditarik balik dari attic waktu Draft Pool butuh kesadaran lane. SATU hero
-   ngisi SATU lane, bukan semua lane yang dia bisa — lima pick isinya lima
-   lane. Hero yang pilihan lane-nya paling sedikit dikasih jatah duluan (dia
-   yang paling nggak bisa geser), terus tiap hero ambil lane pertama di
-   daftarnya yang masih kosong. */
+/* SATU hero ngisi SATU lane, bukan semua lane yang dia bisa — lima pick
+   isinya lima lane. Hero yang pilihan lane-nya paling sedikit dikasih jatah
+   duluan (dia yang paling nggak bisa geser), terus tiap hero ambil lane
+   pertama di daftarnya yang masih kosong.
+
+   Sekarang cuma kepake buat strip lane di simulasi. Dulu kepake juga buat
+   ngeredupin lane yang udah keisi di pool — itu dicabut: kalau semua klik
+   dilakuin dari satu kolom, satu baris yang menggelap itu ganggu, bukan
+   ngebantu. Strip lane ngasih info yang sama tanpa nutupin apa-apa. */
 function laneAssign(hs){
   const out=new Map();
   arr(hs).filter(Boolean)
@@ -2315,15 +2325,6 @@ function laneAssign(hs){
     .sort((a,b)=>a.ls.length-b.ls.length)
     .forEach(({h,ls})=>{ const f=ls.find(l=>!out.has(l)); if(f) out.set(f,h); });
   return out;
-}
-function openLanes(picks){
-  const taken=laneAssign(arr(picks).map(id=>byId.get(id)));
-  return LANES.filter(l=>!taken.has(l));
-}
-function laneFree(id,open){
-  const ls=lanesOf(byId.get(id));
-  if(!ls.length) return true;
-  return ls.some(l=>open.includes(l));
 }
 /* SATU sumber kebenaran soal "lane mana yang udah keisi".
    Tiap hero cuma ngisi SATU lane, bukan semua lane yang dia bisa — lima pick
@@ -5582,7 +5583,6 @@ function poolPaint(){
     if(c||kk) b.title+=" · "+poolWhy({h:byId.get(id),c:c,k:kk,p:false},side);
     /* Lane cuma relevan pas MILIH pick. Pas nge-ban, yang diban itu yang
        bahaya — lane-nya nggak ngaruh, jadi jangan diredupin. */
-    const fit=locked||!ph||ph.p==="ban"?true:laneFree(id,m.open);
     let tag=b.querySelector(".ptag");
     if(c||kk){
       if(!tag){ tag=document.createElement("span"); tag.className="ptag"; b.appendChild(tag); }
@@ -5592,7 +5592,6 @@ function poolPaint(){
     b.classList.toggle("p-c",!!c);
     b.classList.toggle("p-k",!c&&!!kk);
     b.classList.toggle("p-prio",!!(byId.get(id)||{}).prio&&!locked);
-    b.classList.toggle("p-nolane",!locked&&!fit);
   });
   POOL_SIDES.forEach(([side])=>{
     const el=$("poolBoard").querySelector('.pn[data-side="'+side+'"]');
@@ -5651,7 +5650,7 @@ function poolMarks(side){
     const o=byId.get(id); if(!o) return;
     arr(o.combo).forEach(c=>syn.set(c,(syn.get(c)||0)+1));
   });
-  return {beats:beats,syn:syn,open:openLanes(own)};
+  return {beats:beats,syn:syn};
 }
 function poolWhy(x,side){
   const gm=poolCur(), bits=[];
