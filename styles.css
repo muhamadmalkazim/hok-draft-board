@@ -1289,25 +1289,70 @@ body.ddon{cursor:grabbing;user-select:none}
 .ptag.p-tc{background:#c9342c}
 .ptag.p-tk{background:#2f6090}
 
-.poolside .hhd2{margin-top:15px;padding-top:13px;box-shadow:inset 0 1px 0 var(--sunk)}
-.sugbox{display:flex;flex-direction:column;gap:6px}
-.sugnote{margin:0;font-size:12px;color:var(--ink-dim);line-height:1.45}
-.sugitem{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:9px;
-  align-items:center;text-align:left;padding:7px 10px;border:0;border-radius:12px;
-  background:var(--raised);box-shadow:var(--gloss);cursor:pointer;color:var(--ink);
-  transition:transform .1s,box-shadow .16s}
-.sugitem:hover{transform:translateY(-1px);box-shadow:var(--lift-sm),var(--gloss)}
-.si{width:30px;height:30px;border-radius:8px;overflow:hidden;display:grid;
-  place-items:center;font-size:11px;background:var(--sunk)}
-.si img{width:100%;height:100%;object-fit:cover;display:block}
-.sugtxt{display:flex;flex-direction:column;gap:1px;min-width:0}
-.sugtxt b{font-size:12.5px;font-weight:700;overflow:hidden;
+
+/* ---- simulasi draft (di bawah pool) ----
+   Papan draft beneran. Yang nggak kejawab dari deretan portrait cuma
+   "posisi apa yang belum keisi", makanya ada strip lane di bawahnya. */
+.simphase{font-size:12px;font-weight:700;padding:7px 14px;border-radius:999px;
+  white-space:nowrap;background:var(--track);color:var(--ink-mid)}
+.simphase.p-isban{background:var(--red-tint);color:var(--red-deep)}
+.simphase.p-ispick{background:var(--blue-tint);color:var(--blue-deep)}
+
+.dsim{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media (max-width:1000px){.dsim{grid-template-columns:minmax(0,1fr)}}
+.dside{background:var(--track);border-radius:20px;padding:14px 17px 16px;
+  position:relative;overflow:hidden;min-width:0}
+.dside::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px}
+.dside.b::before{background:var(--blue)}
+.dside.r::before{background:var(--red)}
+.dhd{display:flex;align-items:center;gap:9px;margin-bottom:11px}
+.dhd b{font-size:14px}
+.dfp{font-size:9px;font-weight:800;letter-spacing:.11em;padding:3px 8px;
+  border-radius:999px;background:var(--ink);color:var(--panel)}
+.dcnt{margin-left:auto;font-size:12px;color:var(--ink-mid);font-weight:600;
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+.drow{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;
+  align-items:center;padding:5px 0;min-width:0}
+.dlab{font-size:9px;font-weight:800;letter-spacing:.14em;color:var(--ink-dim);
+  opacity:.7;text-align:right}
+.dslots{display:flex;gap:7px;min-width:0}
+
+.dslot{flex:1 1 0;min-width:0;aspect-ratio:1/1;border-radius:12px;
+  background:var(--sunk);box-shadow:inset 0 0 0 1.5px var(--track);
+  position:relative;overflow:hidden;display:grid;place-items:center}
+.dslot .ph{position:absolute;inset:0;display:grid;place-items:center;
+  overflow:hidden;font-size:17px}
+.dslot .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.dslot.on{box-shadow:var(--lift-sm)}
+/* ban kekunci tampilannya sama kayak di pool: merah, nggak abu-abu */
+.drow.p-bans .dslot{aspect-ratio:1/1;max-width:96px}
+.drow.p-bans .dslot.on{background:#d2322b;box-shadow:inset 0 0 0 2px #ff6a5e}
+.drow.p-bans .dslot.on .ph{opacity:.42;filter:grayscale(1) contrast(.7)}
+/* lima baris pick, ditumpuk — ini yang ngasih papan ini tinggi beneran
+   dan bikin kebaca kayak layar draft, bukan deretan ikon kecil */
+.drow.stack{align-items:start}
+.drow.stack .dlab{padding-top:50px}
+.dpicks{display:flex;flex-direction:column;gap:9px;min-width:0}
+.dpick{display:grid;grid-template-columns:24px 124px minmax(0,1fr);gap:14px;
+  align-items:center;background:var(--sunk);border-radius:16px;padding:10px 16px 10px 10px;
+  min-width:0}
+.dpick.on{background:var(--raised);box-shadow:var(--lift-sm),var(--gloss)}
+.dnum{font-size:11px;font-weight:800;color:var(--ink-dim);text-align:center;
+  font-variant-numeric:tabular-nums}
+.dav{width:124px;height:124px;border-radius:14px;overflow:hidden;position:relative;
+  background:var(--track)}
+.dav .ph{position:absolute;inset:0;display:grid;place-items:center;
+  overflow:hidden;font-size:30px}
+.dav .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.dtx{display:flex;flex-direction:column;gap:3px;min-width:0}
+.dtx b{font-size:19px;font-weight:700;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap}
-.sugwhy{font-size:10.5px;color:var(--ink-dim);overflow:hidden;
-  text-overflow:ellipsis;white-space:nowrap}
-.sugtags{display:flex;gap:3px;flex:0 0 auto}
-.tg{font-style:normal;font-size:9.5px;font-weight:800;padding:2px 5px;
-  border-radius:5px;color:#fff;letter-spacing:.02em}
-.tg.p-tc{background:#c9342c}
-.tg.p-tk{background:#2f6090}
-.tg.p-tprio{background:var(--prio);color:#2a1f00}
+.dtx b.dim{color:var(--ink-dim);font-weight:600;font-size:14px}
+.dln{font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--ink-dim)}
+.dln.warn{color:var(--red)}
+
+.dlanes{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+.dlane{font-size:9.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;
+  padding:4px 10px;border-radius:999px;background:var(--sunk);color:var(--ink-dim)}
+.dlane.on{background:var(--ok,var(--blue));color:#fff}

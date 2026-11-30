@@ -1302,28 +1302,73 @@ body.ddon{cursor:grabbing;user-select:none}
 .ptag.p-tc{background:#c9342c}
 .ptag.p-tk{background:#2f6090}
 
-.poolside .hhd2{margin-top:15px;padding-top:13px;box-shadow:inset 0 1px 0 var(--sunk)}
-.sugbox{display:flex;flex-direction:column;gap:6px}
-.sugnote{margin:0;font-size:12px;color:var(--ink-dim);line-height:1.45}
-.sugitem{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:9px;
-  align-items:center;text-align:left;padding:7px 10px;border:0;border-radius:12px;
-  background:var(--raised);box-shadow:var(--gloss);cursor:pointer;color:var(--ink);
-  transition:transform .1s,box-shadow .16s}
-.sugitem:hover{transform:translateY(-1px);box-shadow:var(--lift-sm),var(--gloss)}
-.si{width:30px;height:30px;border-radius:8px;overflow:hidden;display:grid;
-  place-items:center;font-size:11px;background:var(--sunk)}
-.si img{width:100%;height:100%;object-fit:cover;display:block}
-.sugtxt{display:flex;flex-direction:column;gap:1px;min-width:0}
-.sugtxt b{font-size:12.5px;font-weight:700;overflow:hidden;
+
+/* ---- simulasi draft (di bawah pool) ----
+   Papan draft beneran. Yang nggak kejawab dari deretan portrait cuma
+   "posisi apa yang belum keisi", makanya ada strip lane di bawahnya. */
+.simphase{font-size:12px;font-weight:700;padding:7px 14px;border-radius:999px;
+  white-space:nowrap;background:var(--track);color:var(--ink-mid)}
+.simphase.p-isban{background:var(--red-tint);color:var(--red-deep)}
+.simphase.p-ispick{background:var(--blue-tint);color:var(--blue-deep)}
+
+.dsim{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media (max-width:1000px){.dsim{grid-template-columns:minmax(0,1fr)}}
+.dside{background:var(--track);border-radius:20px;padding:14px 17px 16px;
+  position:relative;overflow:hidden;min-width:0}
+.dside::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px}
+.dside.b::before{background:var(--blue)}
+.dside.r::before{background:var(--red)}
+.dhd{display:flex;align-items:center;gap:9px;margin-bottom:11px}
+.dhd b{font-size:14px}
+.dfp{font-size:9px;font-weight:800;letter-spacing:.11em;padding:3px 8px;
+  border-radius:999px;background:var(--ink);color:var(--panel)}
+.dcnt{margin-left:auto;font-size:12px;color:var(--ink-mid);font-weight:600;
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+.drow{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;
+  align-items:center;padding:5px 0;min-width:0}
+.dlab{font-size:9px;font-weight:800;letter-spacing:.14em;color:var(--ink-dim);
+  opacity:.7;text-align:right}
+.dslots{display:flex;gap:7px;min-width:0}
+
+.dslot{flex:1 1 0;min-width:0;aspect-ratio:1/1;border-radius:12px;
+  background:var(--sunk);box-shadow:inset 0 0 0 1.5px var(--track);
+  position:relative;overflow:hidden;display:grid;place-items:center}
+.dslot .ph{position:absolute;inset:0;display:grid;place-items:center;
+  overflow:hidden;font-size:17px}
+.dslot .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.dslot.on{box-shadow:var(--lift-sm)}
+/* ban kekunci tampilannya sama kayak di pool: merah, nggak abu-abu */
+.drow.p-bans .dslot{aspect-ratio:1/1;max-width:96px}
+.drow.p-bans .dslot.on{background:#d2322b;box-shadow:inset 0 0 0 2px #ff6a5e}
+.drow.p-bans .dslot.on .ph{opacity:.42;filter:grayscale(1) contrast(.7)}
+/* lima baris pick, ditumpuk — ini yang ngasih papan ini tinggi beneran
+   dan bikin kebaca kayak layar draft, bukan deretan ikon kecil */
+.drow.stack{align-items:start}
+.drow.stack .dlab{padding-top:50px}
+.dpicks{display:flex;flex-direction:column;gap:9px;min-width:0}
+.dpick{display:grid;grid-template-columns:24px 124px minmax(0,1fr);gap:14px;
+  align-items:center;background:var(--sunk);border-radius:16px;padding:10px 16px 10px 10px;
+  min-width:0}
+.dpick.on{background:var(--raised);box-shadow:var(--lift-sm),var(--gloss)}
+.dnum{font-size:11px;font-weight:800;color:var(--ink-dim);text-align:center;
+  font-variant-numeric:tabular-nums}
+.dav{width:124px;height:124px;border-radius:14px;overflow:hidden;position:relative;
+  background:var(--track)}
+.dav .ph{position:absolute;inset:0;display:grid;place-items:center;
+  overflow:hidden;font-size:30px}
+.dav .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.dtx{display:flex;flex-direction:column;gap:3px;min-width:0}
+.dtx b{font-size:19px;font-weight:700;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap}
-.sugwhy{font-size:10.5px;color:var(--ink-dim);overflow:hidden;
-  text-overflow:ellipsis;white-space:nowrap}
-.sugtags{display:flex;gap:3px;flex:0 0 auto}
-.tg{font-style:normal;font-size:9.5px;font-weight:800;padding:2px 5px;
-  border-radius:5px;color:#fff;letter-spacing:.02em}
-.tg.p-tc{background:#c9342c}
-.tg.p-tk{background:#2f6090}
-.tg.p-tprio{background:var(--prio);color:#2a1f00}
+.dtx b.dim{color:var(--ink-dim);font-weight:600;font-size:14px}
+.dln{font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--ink-dim)}
+.dln.warn{color:var(--red)}
+
+.dlanes{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+.dlane{font-size:9.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;
+  padding:4px 10px;border-radius:999px;background:var(--sunk);color:var(--ink-dim)}
+.dlane.on{background:var(--ok,var(--blue));color:#fff}
 
 </style>
 </head>
@@ -1391,13 +1436,23 @@ body.ddon{cursor:grabbing;user-select:none}
       <div class="poolcols">
         <div class="poolsheet" id="poolBoard"></div>
         <aside class="poolside">
-          <div class="hhd"><b id="poolSugHead">Saran pick kita</b></div>
-          <div class="sugbox" id="poolSug"></div>
-          <div class="hhd hhd2"><b>History</b><button class="pill sm" id="poolNext" hidden>Game berikutnya</button></div>
+          <div class="hhd"><b>History</b><button class="pill sm" id="poolNext" hidden>Game berikutnya</button></div>
           <div class="hgames" id="poolHist"></div>
           <div class="poollist" id="poolList" hidden></div>
         </aside>
       </div>
+    </section>
+
+    <section class="card" id="poolSimCard">
+      <div class="hhead">
+        <div>
+          <h2>Simulasi draft</h2>
+          <p>Tampilan draft dari lembar di atas — tiap klik langsung nongol di slotnya.</p>
+        </div>
+        <span class="sp"></span>
+        <span class="simphase" id="simPhase"></span>
+      </div>
+      <div class="dsim" id="poolSim"></div>
     </section>
   </div>
 
@@ -2076,7 +2131,7 @@ function monogram(n){ return (n.replace(/[^A-Za-z]/g,"").slice(0,2)||"?").toUppe
 
 /* ---- persistence ---- */
 const LS="hokdraft.v1";
-const APP_VER="bce6dc2c";   /* diisi pas build */
+const APP_VER="a69833de";   /* diisi pas build */
 /* id ikut ditulis supaya dokumennya bisa dikenali tanpa lihat path-nya */
 function heroDoc(h){ return {id:h.id,name:h.name,lanes:h.lanes,dmg:h.dmg,img:h.img||null,prio:!!h.prio,offmeta:!!h.offmeta,
   weak:h.weak||[],combo:h.combo||[],custom:!!h.custom}; }
@@ -5501,6 +5556,9 @@ function poolPaint(){
        ini, bintang = hero prioritas. Dihitung per kolom, jadi badge di kolom
        lawan kebaca sebagai ancaman buat kita. */
     const m=mk[side], c=locked?0:(m.beats.get(id)||0), k=locked?0:(m.syn.get(id)||0);
+    /* alasannya nempel di tooltip: panel kanan sekarang cuma buat riwayat,
+       jadi ini satu-satunya tempat "kenapa" masih kebaca */
+    if(c||k) b.title+=" · "+poolWhy({h:byId.get(id),c:c,k:k,p:false},side);
     /* Lane cuma relevan pas MILIH pick. Pas nge-ban, yang diban itu yang
        bahaya — lane-nya nggak ngaruh, jadi jangan diredupin. */
     const fit=locked||!ph||ph.p==="ban"?true:laneFree(id,m.open);
@@ -5527,7 +5585,7 @@ function poolPaint(){
       tn.dataset.side=side;
     }
   });
-  poolStatus(); poolPanel(); poolHist();
+  poolStatus(); poolHist(); poolSim();
 }
 function poolStatus(){
   const gm=poolCur(), pi=poolPhase(gm), fin=pi>=PPH.length;
@@ -5575,20 +5633,6 @@ function poolMarks(side){
   });
   return {beats:beats,syn:syn,open:openLanes(own)};
 }
-/* kandidat = masih bisa diambil sisi ini, DAN lane-nya belum keisi pick kita */
-function poolCands(side,mk){
-  const gm=poolCur(), taken=poolTaken(gm), gbp=poolPicks(side);
-  return heroes.filter(h=>!taken.has(h.id)&&!gbp.has(h.id)&&laneFree(h.id,mk.open));
-}
-function poolRank(side){
-  const mk=poolMarks(side);
-  return poolCands(side,mk).map(h=>({
-      h:h, c:mk.beats.get(h.id)||0, k:mk.syn.get(h.id)||0, p:!!h.prio}))
-    .filter(x=>x.c||x.k||x.p)
-    .sort((a,b)=>(b.c-a.c)||(b.k-a.k)||((b.p?1:0)-(a.p?1:0))
-                 ||a.h.name.localeCompare(b.h.name))
-    .slice(0,6);
-}
 function poolWhy(x,side){
   const gm=poolCur(), bits=[];
   if(x.c){
@@ -5606,46 +5650,101 @@ function poolWhy(x,side){
   if(!bits.length&&x.p) bits.push("hero prioritas");
   return bits.join(" · ");
 }
-/* Pas fase ban yang dicari kebalikannya: hero yang bakal nyusahin KITA.
-   Itu sama aja dengan daftar counter punya lawan, jadi dipanggil dari sisi
-   lawan dan dibaca sebagai ancaman. */
-function poolPanel(){
-  const box=$("poolSug"), head=$("poolSugHead");
-  const gm=poolCur(), pi=poolPhase(gm);
-  box.textContent="";
-  if(pi>=PPH.length){
-    head.textContent="Saran";
-    box.appendChild(Object.assign(document.createElement("p"),
-      {className:"sugnote",textContent:"Game udah komplit."}));
-    return;
+/* ---- simulasi draft ----
+   Papan draft beneran, dibaca langsung dari log lembar di atas. Sengaja
+   nggak ngidupin lagi mesin seri Scrim yang lama (format, mode, tombol
+   mulai) — state-nya udah dipegang lembar pool, dua sumber kebenaran buat
+   hal yang sama itu yang dulu bikin ribet.
+
+   Strip lane di bawah tiap sisi itu tambahan: satu-satunya pertanyaan yang
+   nggak kejawab dari deretan portrait adalah "posisi apa yang belum keisi",
+   dan laneAssign udah bisa jawab itu. */
+const SIM_SIDES=[["mine","Kita","b"],["theirs","Lawan","r"]];
+function simSlot(h,big,lane){
+  const d=document.createElement("div");
+  d.className="dslot"+(big?" big":"")+(h?" on":"");
+  if(h){
+    const ph=portrait(h); ph.className="ph"; d.appendChild(ph);
+    if(big){
+      const n=document.createElement("span"); n.className="dnm"; n.textContent=h.name;
+      d.appendChild(n);
+    }
+    d.title=h.name+(lane?" — "+LN[lane]:"");
+  }else if(big){
+    const n=document.createElement("span"); n.className="dnm dim"; n.textContent="—";
+    d.appendChild(n);
   }
-  const ban=PPH[pi].p==="ban";
-  const side=ban?"theirs":"mine";
-  head.textContent=ban?"Ancaman — layak diban":"Saran pick kita";
-  const list=poolRank(side);
-  if(!list.length){
-    const rel=heroes.some(h=>arr(h.weak).length||arr(h.combo).length);
-    box.appendChild(Object.assign(document.createElement("p"),{className:"sugnote",
-      textContent:rel?"Belum ada sinyal — pick pertama belum keluar."
-        :"Belum ada data counter/combo. Isi di tab Relasi dulu, baru saran di sini ada isinya."}));
-    return;
-  }
-  list.forEach(x=>{
-    const b=document.createElement("button"); b.type="button"; b.className="sugitem";
-    const d=portrait(x.h); d.className="ph si"; b.appendChild(d);
-    const col=document.createElement("span"); col.className="sugtxt";
-    const nm=document.createElement("b"); nm.textContent=x.h.name;
-    const wy=document.createElement("span"); wy.className="sugwhy"; wy.textContent=poolWhy(x,side);
-    col.append(nm,wy); b.appendChild(col);
-    const tags=document.createElement("span"); tags.className="sugtags";
-    if(x.p) tags.appendChild(Object.assign(document.createElement("i"),{className:"tg p-tprio",textContent:"\u2605"}));
-    if(x.c) tags.appendChild(Object.assign(document.createElement("i"),{className:"tg p-tc",textContent:"C"+x.c}));
-    if(x.k) tags.appendChild(Object.assign(document.createElement("i"),{className:"tg p-tk",textContent:"K"+x.k}));
-    b.appendChild(tags);
-    /* diklik langsung kepake — pas draft jalan nggak sempet nyari tile-nya */
-    b.onclick=()=>poolClick(ban?"mine":side,x.h.id);
-    b.title=(ban?"Ban ":"Pick ")+x.h.name;
-    box.appendChild(b);
+  return d;
+}
+function poolSim(){
+  const box=$("poolSim"); box.textContent="";
+  const gm=poolCur(), pi=poolPhase(gm), fin=pi>=PPH.length;
+  $("simPhase").textContent="Game "+(poolSheet.g+1)+" · "
+    +(fin?(gm.win?(gm.win==="mine"?"kita menang":"lawan menang"):"komplit"):PPH[pi].n);
+  $("simPhase").className="simphase"+(fin?"":" "+(PPH[pi].p==="ban"?"p-isban":"p-ispick"));
+
+  SIM_SIDES.forEach(([side,title,tone])=>{
+    const col=document.createElement("section"); col.className="dside "+tone;
+    const hd=document.createElement("div"); hd.className="dhd";
+    const t=document.createElement("b"); t.textContent=title;
+    const f=poolFirst(gm);
+    if(f===side){ const fp=document.createElement("span"); fp.className="dfp";
+      fp.textContent="FIRST PICK"; hd.appendChild(t); hd.appendChild(fp); }
+    else hd.appendChild(t);
+    const picks=gm.log.filter(e=>e.s===side&&e.ph[0]==="p").map(e=>e.id);
+    const bans=gm.log.filter(e=>e.s===side&&e.ph[0]==="b").map(e=>e.id);
+    const cnt=document.createElement("span"); cnt.className="dcnt";
+    cnt.textContent=picks.length+"/5 pick · "+bans.length+"/4 ban";
+    hd.appendChild(cnt); col.appendChild(hd);
+
+    const brow=document.createElement("div"); brow.className="drow p-bans";
+    const bl=document.createElement("span"); bl.className="dlab"; bl.textContent="BAN";
+    const bw=document.createElement("div"); bw.className="dslots";
+    for(let i=0;i<4;i++) bw.appendChild(simSlot(byId.get(bans[i])||null,false));
+    brow.append(bl,bw); col.appendChild(brow);
+
+    const lanes=laneAssign(picks.map(id=>byId.get(id)));
+    const byHero=new Map(); lanes.forEach((h,l)=>byHero.set(h.id,l));
+    /* pick ditumpuk vertikal, bukan berjejer — ini yang bikin papannya
+       kebaca kayak draft beneran, dan ngasih ruang buat nama sama lane
+       tanpa nimpa portretnya */
+    const prow=document.createElement("div"); prow.className="drow stack";
+    const pl=document.createElement("span"); pl.className="dlab"; pl.textContent="PICK";
+    const pw=document.createElement("div"); pw.className="dpicks";
+    for(let i=0;i<5;i++){
+      const h=byId.get(picks[i])||null;
+      const r=document.createElement("div"); r.className="dpick"+(h?" on":"");
+      const n=document.createElement("span"); n.className="dnum"; n.textContent=i+1;
+      r.appendChild(n);
+      const av=document.createElement("div"); av.className="dav";
+      if(h){ const ph=portrait(h); ph.className="ph"; av.appendChild(ph); }
+      r.appendChild(av);
+      const tx=document.createElement("span"); tx.className="dtx";
+      const nm=document.createElement("b"); nm.textContent=h?h.name:"belum kepick";
+      if(!h) nm.className="dim";
+      const ln=document.createElement("span"); ln.className="dln";
+      const l=h?byHero.get(h.id):null;
+      ln.textContent=h?(l?LN[l]:"lane bentrok"):"";
+      if(h&&!l) ln.classList.add("warn");
+      tx.append(nm,ln); r.appendChild(tx);
+      if(h) r.title=h.name+(l?" — "+LN[l]:" — lane-nya bentrok sama pick lain");
+      pw.appendChild(r);
+    }
+    prow.append(pl,pw); col.appendChild(prow);
+
+    const lrow=document.createElement("div"); lrow.className="drow";
+    const ll=document.createElement("span"); ll.className="dlab"; ll.textContent="LANE";
+    const lw=document.createElement("div"); lw.className="dlanes";
+    LANES.forEach(l=>{
+      const c=document.createElement("span");
+      const got=lanes.get(l);
+      c.className="dlane"+(got?" on":"");
+      c.textContent=LN[l];
+      c.title=got?LN[l]+": "+got.name:LN[l]+" belum keisi";
+      lw.appendChild(c);
+    });
+    lrow.append(ll,lw); col.appendChild(lrow);
+    box.appendChild(col);
   });
 }
 

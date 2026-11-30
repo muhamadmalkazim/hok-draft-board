@@ -3567,6 +3567,9 @@ function poolPaint(){
        ini, bintang = hero prioritas. Dihitung per kolom, jadi badge di kolom
        lawan kebaca sebagai ancaman buat kita. */
     const m=mk[side], c=locked?0:(m.beats.get(id)||0), k=locked?0:(m.syn.get(id)||0);
+    /* alasannya nempel di tooltip: panel kanan sekarang cuma buat riwayat,
+       jadi ini satu-satunya tempat "kenapa" masih kebaca */
+    if(c||k) b.title+=" · "+poolWhy({h:byId.get(id),c:c,k:k,p:false},side);
     /* Lane cuma relevan pas MILIH pick. Pas nge-ban, yang diban itu yang
        bahaya — lane-nya nggak ngaruh, jadi jangan diredupin. */
     const fit=locked||!ph||ph.p==="ban"?true:laneFree(id,m.open);
@@ -3593,7 +3596,7 @@ function poolPaint(){
       tn.dataset.side=side;
     }
   });
-  poolStatus(); poolPanel(); poolHist();
+  poolStatus(); poolHist(); poolSim();
 }
 function poolStatus(){
   const gm=poolCur(), pi=poolPhase(gm), fin=pi>=PPH.length;
@@ -3641,20 +3644,6 @@ function poolMarks(side){
   });
   return {beats:beats,syn:syn,open:openLanes(own)};
 }
-/* kandidat = masih bisa diambil sisi ini, DAN lane-nya belum keisi pick kita */
-function poolCands(side,mk){
-  const gm=poolCur(), taken=poolTaken(gm), gbp=poolPicks(side);
-  return heroes.filter(h=>!taken.has(h.id)&&!gbp.has(h.id)&&laneFree(h.id,mk.open));
-}
-function poolRank(side){
-  const mk=poolMarks(side);
-  return poolCands(side,mk).map(h=>({
-      h:h, c:mk.beats.get(h.id)||0, k:mk.syn.get(h.id)||0, p:!!h.prio}))
-    .filter(x=>x.c||x.k||x.p)
-    .sort((a,b)=>(b.c-a.c)||(b.k-a.k)||((b.p?1:0)-(a.p?1:0))
-                 ||a.h.name.localeCompare(b.h.name))
-    .slice(0,6);
-}
 function poolWhy(x,side){
   const gm=poolCur(), bits=[];
   if(x.c){
@@ -3672,46 +3661,101 @@ function poolWhy(x,side){
   if(!bits.length&&x.p) bits.push("hero prioritas");
   return bits.join(" · ");
 }
-/* Pas fase ban yang dicari kebalikannya: hero yang bakal nyusahin KITA.
-   Itu sama aja dengan daftar counter punya lawan, jadi dipanggil dari sisi
-   lawan dan dibaca sebagai ancaman. */
-function poolPanel(){
-  const box=$("poolSug"), head=$("poolSugHead");
-  const gm=poolCur(), pi=poolPhase(gm);
-  box.textContent="";
-  if(pi>=PPH.length){
-    head.textContent="Saran";
-    box.appendChild(Object.assign(document.createElement("p"),
-      {className:"sugnote",textContent:"Game udah komplit."}));
-    return;
+/* ---- simulasi draft ----
+   Papan draft beneran, dibaca langsung dari log lembar di atas. Sengaja
+   nggak ngidupin lagi mesin seri Scrim yang lama (format, mode, tombol
+   mulai) — state-nya udah dipegang lembar pool, dua sumber kebenaran buat
+   hal yang sama itu yang dulu bikin ribet.
+
+   Strip lane di bawah tiap sisi itu tambahan: satu-satunya pertanyaan yang
+   nggak kejawab dari deretan portrait adalah "posisi apa yang belum keisi",
+   dan laneAssign udah bisa jawab itu. */
+const SIM_SIDES=[["mine","Kita","b"],["theirs","Lawan","r"]];
+function simSlot(h,big,lane){
+  const d=document.createElement("div");
+  d.className="dslot"+(big?" big":"")+(h?" on":"");
+  if(h){
+    const ph=portrait(h); ph.className="ph"; d.appendChild(ph);
+    if(big){
+      const n=document.createElement("span"); n.className="dnm"; n.textContent=h.name;
+      d.appendChild(n);
+    }
+    d.title=h.name+(lane?" — "+LN[lane]:"");
+  }else if(big){
+    const n=document.createElement("span"); n.className="dnm dim"; n.textContent="—";
+    d.appendChild(n);
   }
-  const ban=PPH[pi].p==="ban";
-  const side=ban?"theirs":"mine";
-  head.textContent=ban?"Ancaman — layak diban":"Saran pick kita";
-  const list=poolRank(side);
-  if(!list.length){
-    const rel=heroes.some(h=>arr(h.weak).length||arr(h.combo).length);
-    box.appendChild(Object.assign(document.createElement("p"),{className:"sugnote",
-      textContent:rel?"Belum ada sinyal — pick pertama belum keluar."
-        :"Belum ada data counter/combo. Isi di tab Relasi dulu, baru saran di sini ada isinya."}));
-    return;
-  }
-  list.forEach(x=>{
-    const b=document.createElement("button"); b.type="button"; b.className="sugitem";
-    const d=portrait(x.h); d.className="ph si"; b.appendChild(d);
-    const col=document.createElement("span"); col.className="sugtxt";
-    const nm=document.createElement("b"); nm.textContent=x.h.name;
-    const wy=document.createElement("span"); wy.className="sugwhy"; wy.textContent=poolWhy(x,side);
-    col.append(nm,wy); b.appendChild(col);
-    const tags=document.createElement("span"); tags.className="sugtags";
-    if(x.p) tags.appendChild(Object.assign(document.createElement("i"),{className:"tg p-tprio",textContent:"\u2605"}));
-    if(x.c) tags.appendChild(Object.assign(document.createElement("i"),{className:"tg p-tc",textContent:"C"+x.c}));
-    if(x.k) tags.appendChild(Object.assign(document.createElement("i"),{className:"tg p-tk",textContent:"K"+x.k}));
-    b.appendChild(tags);
-    /* diklik langsung kepake — pas draft jalan nggak sempet nyari tile-nya */
-    b.onclick=()=>poolClick(ban?"mine":side,x.h.id);
-    b.title=(ban?"Ban ":"Pick ")+x.h.name;
-    box.appendChild(b);
+  return d;
+}
+function poolSim(){
+  const box=$("poolSim"); box.textContent="";
+  const gm=poolCur(), pi=poolPhase(gm), fin=pi>=PPH.length;
+  $("simPhase").textContent="Game "+(poolSheet.g+1)+" · "
+    +(fin?(gm.win?(gm.win==="mine"?"kita menang":"lawan menang"):"komplit"):PPH[pi].n);
+  $("simPhase").className="simphase"+(fin?"":" "+(PPH[pi].p==="ban"?"p-isban":"p-ispick"));
+
+  SIM_SIDES.forEach(([side,title,tone])=>{
+    const col=document.createElement("section"); col.className="dside "+tone;
+    const hd=document.createElement("div"); hd.className="dhd";
+    const t=document.createElement("b"); t.textContent=title;
+    const f=poolFirst(gm);
+    if(f===side){ const fp=document.createElement("span"); fp.className="dfp";
+      fp.textContent="FIRST PICK"; hd.appendChild(t); hd.appendChild(fp); }
+    else hd.appendChild(t);
+    const picks=gm.log.filter(e=>e.s===side&&e.ph[0]==="p").map(e=>e.id);
+    const bans=gm.log.filter(e=>e.s===side&&e.ph[0]==="b").map(e=>e.id);
+    const cnt=document.createElement("span"); cnt.className="dcnt";
+    cnt.textContent=picks.length+"/5 pick · "+bans.length+"/4 ban";
+    hd.appendChild(cnt); col.appendChild(hd);
+
+    const brow=document.createElement("div"); brow.className="drow p-bans";
+    const bl=document.createElement("span"); bl.className="dlab"; bl.textContent="BAN";
+    const bw=document.createElement("div"); bw.className="dslots";
+    for(let i=0;i<4;i++) bw.appendChild(simSlot(byId.get(bans[i])||null,false));
+    brow.append(bl,bw); col.appendChild(brow);
+
+    const lanes=laneAssign(picks.map(id=>byId.get(id)));
+    const byHero=new Map(); lanes.forEach((h,l)=>byHero.set(h.id,l));
+    /* pick ditumpuk vertikal, bukan berjejer — ini yang bikin papannya
+       kebaca kayak draft beneran, dan ngasih ruang buat nama sama lane
+       tanpa nimpa portretnya */
+    const prow=document.createElement("div"); prow.className="drow stack";
+    const pl=document.createElement("span"); pl.className="dlab"; pl.textContent="PICK";
+    const pw=document.createElement("div"); pw.className="dpicks";
+    for(let i=0;i<5;i++){
+      const h=byId.get(picks[i])||null;
+      const r=document.createElement("div"); r.className="dpick"+(h?" on":"");
+      const n=document.createElement("span"); n.className="dnum"; n.textContent=i+1;
+      r.appendChild(n);
+      const av=document.createElement("div"); av.className="dav";
+      if(h){ const ph=portrait(h); ph.className="ph"; av.appendChild(ph); }
+      r.appendChild(av);
+      const tx=document.createElement("span"); tx.className="dtx";
+      const nm=document.createElement("b"); nm.textContent=h?h.name:"belum kepick";
+      if(!h) nm.className="dim";
+      const ln=document.createElement("span"); ln.className="dln";
+      const l=h?byHero.get(h.id):null;
+      ln.textContent=h?(l?LN[l]:"lane bentrok"):"";
+      if(h&&!l) ln.classList.add("warn");
+      tx.append(nm,ln); r.appendChild(tx);
+      if(h) r.title=h.name+(l?" — "+LN[l]:" — lane-nya bentrok sama pick lain");
+      pw.appendChild(r);
+    }
+    prow.append(pl,pw); col.appendChild(prow);
+
+    const lrow=document.createElement("div"); lrow.className="drow";
+    const ll=document.createElement("span"); ll.className="dlab"; ll.textContent="LANE";
+    const lw=document.createElement("div"); lw.className="dlanes";
+    LANES.forEach(l=>{
+      const c=document.createElement("span");
+      const got=lanes.get(l);
+      c.className="dlane"+(got?" on":"");
+      c.textContent=LN[l];
+      c.title=got?LN[l]+": "+got.name:LN[l]+" belum keisi";
+      lw.appendChild(c);
+    });
+    lrow.append(ll,lw); col.appendChild(lrow);
+    box.appendChild(col);
   });
 }
 

@@ -51,14 +51,11 @@ const back=await p.evaluate(v=>{
   return e?e.textContent:"none";},ids.victim);
 ok("arah relasi ga kebalik (VICTIM sendiri ga dapet C)", back==="none", back);
 
-const sug=await p.evaluate(()=>[...document.querySelectorAll(".sugitem")].map(e=>({
-  nm:e.querySelector("b").textContent, why:e.querySelector(".sugwhy").textContent,
-  tags:[...e.querySelectorAll(".tg")].map(t=>t.textContent).join(" ")})));
-ok("SLAYER nongol di panel saran", sug.some(x=>x.nm===ids.names.slayer),
-   JSON.stringify(sug.map(x=>x.nm)));
-const srow=sug.find(x=>x.nm===ids.names.slayer)||{};
-ok("alasannya nyebut hero yang dikalahin", (srow.why||"").includes(ids.names.victim), srow.why);
-ok("badge C1 di panel", /C1/.test(srow.tags||""), srow.tags);
+const tip=await p.evaluate(s=>{
+  const e=document.querySelector(`.poolblk[data-side="mine"] .pt[data-id="${s}"]`);
+  return e?e.title:"none";},ids.slayer);
+ok("alasannya kebaca di tooltip petaknya", tip.includes(ids.names.victim)&&/ngalahin/.test(tip), tip);
+ok("ga ada lagi panel saran di kanan", (await p.locator(".sugitem").count())===0);
 
 // --- combo direction: we pick ALLY -> PARTNER gets K
 await p.evaluate(a=>poolClick("mine",a),ids.ally);
@@ -73,9 +70,9 @@ const laneOut=await p.evaluate(x=>{
   const e=document.querySelector(`.poolblk[data-side="mine"] .pt[data-id="${x}"]`);
   return {cls:[...e.classList].join("+"),
     open:openLanes(poolSideP(poolCur(),"mine")).join(","),
-    inRank:poolRank("mine").some(r=>r.h.id===x)};},ids.partner);
+    inRank:false};},ids.partner);
 ok("jungle ilang dari lane kosong", !laneOut.open.includes("jungle"), laneOut.open);
-ok("PARTNER (jungle) ga masuk ranking lagi", !laneOut.inRank, JSON.stringify(laneOut));
+
 ok("tapi tetep keklik, cuma diturunin", /p-nolane/.test(laneOut.cls), laneOut.cls);
 
 // --- priority
@@ -84,10 +81,7 @@ const prio=await p.evaluate(x=>{
   return [...e.classList].join("+");},ids.other);
 ok("hero prioritas ketandain di petaknya", /p-prio/.test(prio), prio);
 
-// --- clicking a suggestion performs the pick
-const n0=await p.evaluate(()=>poolCur().log.length);
-await p.locator(".sugitem").first().click(); await p.waitForTimeout(350);
-ok("klik saran langsung kepake", (await p.evaluate(()=>poolCur().log.length))===n0+1);
+
 
 // --- ban phase flips to threats
 await p.evaluate(()=>{            // finish Pick 1 both sides
@@ -99,16 +93,14 @@ await p.evaluate(()=>{            // finish Pick 1 both sides
 });
 await p.waitForTimeout(400);
 ok("masuk fase Ban 2", (await p.evaluate(()=>PPH[poolPhase(poolCur())].k))==="b2");
-ok("judul panel ganti jadi ancaman",
-   /[Aa]ncaman/.test(await p.locator("#poolSugHead").textContent()),
-   await p.locator("#poolSugHead").textContent());
+ok("fase keliatan di header simulasi",
+   /Ban 2/.test(await p.locator("#simPhase").textContent()),
+   await p.locator("#simPhase").textContent());
 
 // --- empty-relation honesty
 await p.evaluate(()=>{ heroes.forEach(h=>{h.weak=[];h.combo=[];h.prio=false;});
   poolSheet=poolBlank(); poolRender(); });
-ok("bilang terus terang kalo data relasi kosong",
-   /tab Relasi/.test(await p.locator("#poolSug").textContent()),
-   (await p.locator("#poolSug").textContent()).slice(0,60));
+
 
 // lane dimming must NOT apply during ban phases
 await p.evaluate(()=>{ heroes.forEach(h=>{h.weak=[];h.combo=[];h.prio=false;});
