@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HOK Draft Board</title>
+<meta name="description" content="Papan draft Honor of Kings: ban &amp; pick, arsip scrim, counter/combo, papan taktik.">
+<meta name="theme-color" content="#e7e5dc">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#127942;</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="newver" id="newVer" hidden>
+  <span>Versi baru udah siap.</span>
+  <button class="pill sm" id="newVerGo">Muat ulang</button>
+  <button class="pill sm ghost" id="newVerNo">Nanti</button>
+</div>
+<div class="wrap">
+  <header class="mast">
+    <div>
+      <h1>HOK Draft Board</h1>
+      <p>Latihan draft Honor of Kings — 4 ban, 5 pick, GBP terkunci per tim.</p>
+    </div>
+    <span class="sp"></span>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tabDraft" aria-selected="true">Scrim</button>
+      <button role="tab" id="tabSim" aria-selected="false">Simulasi</button>
+      <button role="tab" id="tabHero" aria-selected="false">Hero</button>
+      <button role="tab" id="tabRel" aria-selected="false">Relasi</button>
+      <button role="tab" id="tabTier" aria-selected="false">Tier</button>
+      <button role="tab" id="tabBoard" aria-selected="false">Papan</button>
+      <button role="tab" id="tabTeam" aria-selected="false">Tim</button>
+    </div>
+    <span class="saved" id="storeBadge">…</span>
+    <div class="uiscale" id="uiScale">
+      <button type="button" id="uiDown" title="Kecilin tampilan">−</button>
+      <span class="uiv" id="uiVal">67%</span>
+      <button type="button" id="uiUp" title="Gedein tampilan">+</button>
+    </div>
+    <button class="pill" id="btnTheme">Mode gelap</button>
+  </header>
+
+  <!-- ============ DRAFT ============ -->
+  <div class="view" id="viewDraft">
+   <div class="panes">
+    <div class="pane left">
+    <section class="card bar">
+     <div class="barrow">
+      <div class="fld">
+        <span class="lbl">Format seri</span>
+        <div class="seg" id="segFormat"></div>
+      </div>
+      <div class="fld">
+        <span class="lbl">Mode</span>
+        <div class="seg" id="segMode">
+          <button data-v="bp" aria-pressed="true">Ban &amp; Pick</button>
+          <button data-v="arsip" aria-pressed="false">Arsip</button>
+        </div>
+      </div>
+      <div class="fld">
+        <span class="lbl">Sisi game ini</span>
+        <div class="sideset">
+          <span class="who2" id="sideWho"></span>
+          <button class="swap" id="btnSwap">Tukar sisi</button>
+          <button class="swap auto" id="btnAuto" aria-pressed="true" title="Kalau nyala, sisi tukar sendiri tiap ganti game">Auto tukar</button>
+        </div>
+      </div>
+      <button class="start" id="btnStart">Mulai game</button>
+     </div>
+     <div class="scoreboard">
+        <div class="sc" id="sc1">
+          <input type="text" class="tname" id="name1" list="teamList" autocomplete="off" aria-label="Tim pertama" maxlength="28" placeholder="Pilih / tulis tim" title="Pilih tim terdaftar atau tulis nama baru">
+          <span class="v num" id="scoreT1">0</span>
+          <span class="sidechip" id="chip1">Biru</span>
+        </div>
+        <div class="gamebox">
+          <div class="g" id="gameLbl">Game 1</div>
+          <div class="pips" id="pips"></div>
+          <div class="nmhint">Pilih tim atau tulis baru</div>
+        </div>
+        <div class="sc" id="sc2">
+          <input type="text" class="tname" id="name2" list="teamList" autocomplete="off" aria-label="Tim kedua" maxlength="28" placeholder="Pilih / tulis tim" title="Pilih tim terdaftar atau tulis nama baru">
+          <span class="v num" id="scoreT2">0</span>
+          <span class="sidechip" id="chip2">Merah</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card savebar" id="saveBar" hidden>
+      <span class="sdot" id="saveDot"></span>
+      <span class="stxt" id="saveInfo"></span>
+      <button class="pill sm" id="btnArchive">Simpan ke tim</button>
+    </section>
+
+    <section class="card sug scout" id="scoutSect" hidden>
+      <div class="sughd">
+        <h3>Scouting</h3><span class="sugnote" id="scoutWho"></span>
+        <span class="sp"></span>
+        <label class="thr">min <input type="number" id="scoutMin" min="1" max="20" step="1" value="4"> game</label>
+        <label class="thr">menang ≥ <input type="number" id="scoutWr" min="50" max="95" step="5" value="60">%</label>
+      </div>
+      <div id="scoutBody"></div>
+    </section>
+
+    <section class="card sug" id="sugSect" hidden>
+      <div class="sughd"><h3 id="sugTitle">Saran</h3><span class="sugnote" id="sugNote"></span></div>
+      <div id="sugBody"></div>
+    </section>
+
+    <section class="card spine">
+      <div class="spinerow">
+        <div class="turn idle" id="turn"><div class="who">Belum mulai</div></div>
+        <span class="sp"></span>
+        <div class="acts">
+          <button class="pill sm" id="btnUndo">Undo</button>
+          <button class="pill sm" id="btnResetGame">Ulang game ini</button>
+          <button class="pill sm" id="btnResetSeries">Reset seri</button>
+        </div>
+      </div>
+      <p class="hint" id="hint" hidden>Pilih format seri dan sisi first pick, lalu tekan Mulai game.</p>
+      <div class="winq" id="winq" hidden>
+        <span class="lbl">Menang?</span>
+        <div class="wbtns">
+          <button class="b" data-side="blue" id="winB">Tim 1</button>
+          <button class="r" data-side="red" id="winR">Tim 2</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="board">
+      <section class="card team b">
+        <div class="hd">
+          <input type="text" class="hdname" id="hdB" autocomplete="off" maxlength="28" aria-label="Tim sisi biru" title="Pilih tim terdaftar atau tulis nama baru">
+          <button type="button" class="pickteam" id="pickTeamB" aria-label="Pilih tim terdaftar" title="Pilih tim terdaftar">▾</button>
+          <span class="fp">Biru · First pick</span><span class="cnt" id="cntB">0/5</span>
+        </div>
+        <div class="banrow"><span class="lbl">Ban</span><div class="bans" id="banB"></div></div>
+        <div class="picks" id="pickB"></div>
+      </section>
+
+      <section class="card team r">
+        <div class="hd">
+          <input type="text" class="hdname" id="hdR" autocomplete="off" maxlength="28" aria-label="Tim sisi merah" title="Pilih tim terdaftar atau tulis nama baru">
+          <button type="button" class="pickteam" id="pickTeamR" aria-label="Pilih tim terdaftar" title="Pilih tim terdaftar">▾</button>
+          <span class="fp">Merah</span><span class="cnt" id="cntR">0/5</span>
+        </div>
+        <div class="banrow"><span class="lbl">Ban</span><div class="bans" id="banR"></div></div>
+        <div class="picks" id="pickR"></div>
+      </section>
+    </div>
+
+    <section class="card compare">
+      <div class="cmp b" id="cmpB"></div>
+      <div class="cmp r" id="cmpR"></div>
+    </section>
+
+    <section class="card gbp" id="histSect" hidden>
+      <h3>Draft tiap game</h3><span class="shnote">pick doang — GBP ikut tim, bukan sisi</span>
+      <div class="gpv" id="gpv"></div>
+    </section>
+    </div><!-- /pane left -->
+
+    <div class="pane right">
+      <section class="card flex">
+        <div class="galbar">
+          <div class="search"><input type="search" id="q" placeholder="Cari hero…" autocomplete="off"></div>
+          <span class="galcount" id="galCount"></span>
+          <div class="dens" id="dens" title="Ukuran kotak hero">
+            <button type="button" data-v="s" aria-pressed="false">S</button>
+            <button type="button" data-v="m" aria-pressed="true">M</button>
+            <button type="button" data-v="l" aria-pressed="false">L</button>
+          </div>
+          <div class="pills" id="filters"></div>
+        </div>
+        <div class="legend" id="legend" hidden>
+          <i class="p">★ Prioritas</i>
+          <i class="c" id="legC">Counter pick musuh</i>
+          <i class="k" id="legK">Combo sama pick lo</i>
+          <i class="s" id="legS" hidden>Andalan lawan</i>
+        </div>
+        <div class="grid" id="grid"></div>
+      </section>
+    </div>
+   </div><!-- /panes -->
+  </div>
+
+  <!-- ============ SIMULASI ============ -->
+  <div class="view" id="viewSim" hidden>
+   <div class="panes">
+    <div class="pane left">
+    <section class="card bar">
+      <div class="simhead">
+        <div>
+          <h2>Simulasi draft</h2>
+          <p>Ruang latihan bebas — bisa berseri lengkap sama GBP dan tukar sisi, tapi nggak ada skor dan nggak ada yang kecatat ke tim mana pun. Hilang begitu halaman ditutup.</p>
+        </div>
+      </div>
+      <div class="simgame" id="simGameInfo"></div>
+      <div class="acts">
+        <button class="pill" id="simNext">Game kelar → lanjut</button>
+        <button class="pill" id="simUndo">Undo</button>
+        <button class="pill" id="simRedo">Redo</button>
+        <button class="pill" id="simSwap">Tukar sisi</button>
+        <button class="pill" id="simClear">Kosongin papan</button>
+        <button class="pill" id="simReset">Reset seri</button>
+        <span class="sp"></span>
+        <span class="saved warnstore" id="simNote">Nggak disimpan</span>
+      </div>
+      <div class="roombar" id="roomBar">
+        <div class="roomoff" id="roomOff">
+          <span class="lbl">Main berdua</span>
+          <button class="pill sm" id="roomNew">Bikin room</button>
+          <span class="roomor">atau</span>
+          <input type="text" id="roomCode" placeholder="KODE" maxlength="5" autocomplete="off"
+                 aria-label="Kode room" spellcheck="false">
+          <button class="pill sm" id="roomJoin">Masuk</button>
+          <span class="roomhint" id="roomHint"></span>
+        </div>
+        <div class="roomon" id="roomOn" hidden>
+          <span class="roomcode" id="roomCodeOut"></span>
+          <button class="pill sm" id="roomCopy">Salin kode</button>
+          <span class="roomside" id="roomSide"></span>
+          <span class="roomwho" id="roomWho"></span>
+          <span class="roomsync" id="roomSync"></span>
+          <span class="sp"></span>
+          <button class="pill sm danger" id="roomLeave">Keluar room</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="board">
+      <section class="card team b">
+        <div class="hd">
+          <input type="text" class="hdname" id="simNameB" autocomplete="off" maxlength="28" aria-label="Nama sisi biru">
+          <span class="fp">Biru · First pick</span><span class="cnt" id="simCntB">0/5</span>
+        </div>
+        <div class="banrow"><span class="lbl">Ban</span><div class="bans" id="simBanB"></div></div>
+        <div class="picks" id="simPickB"></div>
+      </section>
+
+      <section class="card team r">
+        <div class="hd">
+          <input type="text" class="hdname" id="simNameR" autocomplete="off" maxlength="28" aria-label="Nama sisi merah">
+          <span class="fp">Merah</span><span class="cnt" id="simCntR">0/5</span>
+        </div>
+        <div class="banrow"><span class="lbl">Ban</span><div class="bans" id="simBanR"></div></div>
+        <div class="picks" id="simPickR"></div>
+      </section>
+    </div>
+
+    <section class="card compare">
+      <div class="cmp b" id="simCmpB"></div>
+      <div class="cmp r" id="simCmpR"></div>
+    </section>
+    </div><!-- /pane left -->
+
+    <div class="pane right">
+      <section class="card flex">
+        <div class="galbar">
+          <div class="search"><input type="search" id="simQ" placeholder="Cari hero…" autocomplete="off"></div>
+          <span class="galcount" id="simCount"></span>
+          <div class="pills" id="simFilters"></div>
+        </div>
+        <div class="simturn" id="simTurn"></div>
+        <div class="grid" id="simGrid"></div>
+      </section>
+    </div>
+   </div><!-- /panes -->
+  </div>
+
+  <!-- ============ HERO ============ -->
+  <div class="view scroll" id="viewHero" hidden>
+    <section class="card">
+      <div class="hhead">
+        <div>
+          <h2>Daftar Hero</h2>
+          <p>Klik thumbnail buat upload gambar. Tombol ★ nandain hero prioritas — OP atau ban-rate tinggi. Semua perubahan langsung kesimpen.</p>
+        </div>
+        <span class="sp"></span>
+        <div class="acts2">
+          <span class="saved" id="savedHero">Tersimpan otomatis</span>
+          <button class="pill" id="btnExport" title="Bungkus semua data + gambar jadi satu file ZIP">Export semua</button>
+          <button class="pill" id="btnImport" title="Pulihkan dari file ZIP backup">Import backup</button>
+          <button class="pill" id="btnBulk">Upload massal</button>
+          <button class="pill" id="btnAdd">+ Hero baru</button>
+        </div>
+      </div>
+
+      <div class="meters">
+        <div class="meter">
+          <div class="top"><b>Gambar terpasang</b><span id="mImgTxt">0/0</span></div>
+          <div class="track2"><i id="mImgBar" style="width:0%"></i></div>
+        </div>
+        <div class="meter">
+          <div class="top"><b>Tipe damage terisi</b><span id="mDmgTxt">0/0</span></div>
+          <div class="track2"><i id="mDmgBar" style="width:0%"></i></div>
+        </div>
+      </div>
+      <p class="nag" id="prioNote" hidden></p>
+
+      <p class="nag" id="nagDmg" hidden></p>
+
+      <div class="hbar">
+        <div class="search"><input type="search" id="hq" placeholder="Cari hero…" autocomplete="off"></div>
+        <div class="pills" id="hFilters"></div>
+      </div>
+
+      <div class="hlist" id="hlist"></div>
+    </section>
+  </div>
+
+  <!-- ============ RELASI ============ -->
+  <div class="view" id="viewRel" hidden>
+   <div class="panes">
+    <div class="pane left">
+      <section class="card">
+        <div class="hhead">
+          <div>
+            <h2>Counter &amp; Combo</h2>
+            <p>Isi dari pengalaman lo sendiri. Pas draft jalan, sistem nyaranin hero berdasarkan data ini — jadi akurasinya seakurat yang lo isi.</p>
+          </div>
+          <span class="sp"></span>
+          <span class="saved" id="savedRel">Tersimpan otomatis</span>
+        </div>
+        <div class="subj" id="subj"></div>
+        <div class="relbox">
+          <div class="relhd">
+            <span class="lbl">Lemah lawan</span>
+            <button class="pill sm" id="armCounters">+ Tambah</button>
+          </div>
+          <div class="chips2" id="listCounters"></div>
+          <p class="note sm">Hero yang bikin hero ini susah. Ini yang dipakai buat nyaranin pick lawan dan kandidat ban.</p>
+        </div>
+        <div class="relbox">
+          <div class="relhd">
+            <span class="lbl">Combo bagus sama</span>
+            <button class="pill sm" id="armCombo">+ Tambah</button>
+          </div>
+          <div class="chips2" id="listCombo"></div>
+          <p class="note sm">Combo otomatis dua arah — kalau A combo sama B, B juga combo sama A.</p>
+        </div>
+        <div class="relbox">
+          <div class="relhd"><span class="lbl">Kuat lawan</span></div>
+          <div class="chips2" id="listBy"></div>
+          <p class="note sm">Dihitung otomatis dari hero lain yang lo tandai lemah lawan hero ini. Nggak perlu diisi.</p>
+        </div>
+      </section>
+    </div>
+
+    <div class="pane right">
+      <section class="card flex">
+        <div class="galbar">
+          <div class="search"><input type="search" id="rq" placeholder="Cari hero…" autocomplete="off"></div>
+          <span class="galcount" id="relCount"></span>
+          <div class="pills" id="relFilters"></div>
+        </div>
+        <p class="armnote" id="armNote"></p>
+        <div class="grid" id="relGrid"></div>
+      </section>
+    </div>
+   </div>
+  </div>
+
+  <!-- ============ TIER LIST ============ -->
+  <div class="view" id="viewTier" hidden>
+   <div class="panes">
+    <div class="pane left">
+      <section class="card flex">
+        <div class="hhead">
+          <div>
+            <h2>Tier List</h2>
+            <p>Tiap role punya tier list sendiri. Seret hero dari kanan ke barisnya, atau klik heronya terus klik barisnya.</p>
+          </div>
+          <span class="sp"></span>
+          <span class="saved" id="savedTier">Tersimpan otomatis</span>
+        </div>
+        <div class="galbar">
+          <div class="pills" id="tierRoles"></div>
+          <span class="sp"></span>
+          <button class="pill" id="tierShot">Simpan gambar</button>
+          <button class="pill danger" id="tierClear">Kosongin</button>
+        </div>
+        <div class="tiers" id="tierRows"></div>
+        <p class="note sm" id="tierHint"></p>
+      </section>
+    </div>
+
+    <div class="pane right">
+      <section class="card flex">
+        <div class="galbar">
+          <div class="search"><input type="search" id="tq" placeholder="Cari hero…" autocomplete="off"></div>
+          <span class="galcount" id="tierCount"></span>
+        </div>
+        <div class="grid" id="tierPool"></div>
+      </section>
+    </div>
+   </div>
+  </div>
+
+  <!-- ============ PAPAN ============ -->
+  <div class="view" id="viewBoard" hidden>
+   <div class="panes wide">
+    <div class="pane left">
+      <section class="card">
+        <div class="bsel">
+          <select id="boardSel" aria-label="Pilih papan"></select>
+          <button class="pill" id="boardNew">+ Papan baru</button>
+          <button class="pill" id="boardRename">Ganti nama</button>
+          <button class="pill" id="boardDel">Hapus</button>
+          <span class="sp" style="flex:1"></span>
+          <span class="saved" id="savedBoard">Tersimpan otomatis</span>
+        </div>
+        <div class="btools" id="bTools">
+          <div class="swatches" id="swatches"></div>
+          <label class="cpick" title="Pilih warna bebas">
+            <input type="color" id="penPick" value="#ff4d4d">
+          </label>
+          <div class="widths" id="widths">
+            <button type="button" data-v="3" aria-pressed="true"><i style="width:14px;height:3px"></i></button>
+            <button type="button" data-v="6" aria-pressed="false"><i style="width:14px;height:6px"></i></button>
+            <button type="button" data-v="11" aria-pressed="false"><i style="width:14px;height:10px"></i></button>
+          </div>
+          <button class="pill" id="toolPen">Pena</button>
+          <button class="pill" id="toolSelect">Pilih</button>
+          <button class="pill" id="toolArrow">Panah</button>
+          <button class="pill sm" id="arrowSnap" hidden title="Kalau nyala, ujung panah nempel ke hero terdekat">Nempel: mati</button>
+          <button class="pill" id="toolEllipse">Bulat</button>
+          <button class="pill" id="toolRect">Kotak</button>
+          <button class="pill" id="boardText">Teks</button>
+          <button class="pill" id="toolErase">Hapus coretan</button>
+          <button class="pill" id="boardUndo">Undo</button>
+          <button class="pill" id="boardRedo">Redo</button>
+          <button class="pill" id="boardClear">Bersihin</button>
+          <div class="alignbar" id="boardAlign" hidden>
+            <button type="button" data-a="l" title="Rata kiri">⇤</button>
+            <button type="button" data-a="cx" title="Rata tengah mendatar">⇹</button>
+            <button type="button" data-a="r" title="Rata kanan">⇥</button>
+            <button type="button" data-a="t" title="Rata atas">⇞</button>
+            <button type="button" data-a="cy" title="Rata tengah tegak">⇕</button>
+            <button type="button" data-a="b" title="Rata bawah">⇟</button>
+            <button type="button" data-a="dx" title="Bagi rata jarak mendatar">↔</button>
+            <button type="button" data-a="dy" title="Bagi rata jarak tegak">↕</button>
+          </div>
+          <div class="toksize" id="tokSize" hidden>
+            <span class="tsn" id="tokSizeName">Hero</span>
+            <button type="button" id="tokSmaller" title="Kecilin (tombol −)">−</button>
+            <span class="tsv" id="tokSizeVal">100%</span>
+            <button type="button" id="tokBigger" title="Gedein (tombol +)">+</button>
+            <button type="button" class="tsr" id="tokReset" title="Balikin ke ukuran asal">Reset</button>
+          </div>
+          <span class="sp" style="flex:1"></span>
+          <button class="pill fsonly" id="fsHero" hidden>Hero</button>
+          <button class="pill" id="boardBg">Ganti map</button>
+          <button class="pill" id="boardFull">Layar penuh</button>
+          <button class="pill" id="boardPng">Simpan PNG</button>
+        </div>
+        <div class="boardstage" id="boardStage">
+          <div class="boardwrap" id="boardWrap">
+            <div class="boardbg" id="boardBgEl"></div>
+            <div class="bhint" id="boardHint" hidden>
+              <b>Belum ada map</b>
+              <span>Tekan <b>Ganti map</b> di atas buat upload screenshot map lo.</span>
+            </div>
+            <canvas class="boardcv pen" id="boardCv"></canvas>
+          </div>
+        </div>
+        <div class="steprow" id="stepRow">
+          <span class="steplbl">Langkah</span>
+          <div class="stepbar" id="stepBar"></div>
+          <button class="pill sm" id="stepDup">Duplikat</button>
+          <button class="pill sm" id="stepDel">Hapus langkah</button>
+          <span class="sp" style="flex:1"></span>
+          <span class="stepinfo" id="stepInfo"></span>
+        </div>
+        <p class="boardnote">Tarik token buat mindahin. Klik kanan buat angkat. Panah ← → buat pindah langkah.</p>
+      </section>
+    </div>
+    <div class="pane right" id="boardRight">
+      <section class="card flex" id="bHeroCard">
+        <div class="galbar">
+          <div class="search"><input type="search" id="bq" placeholder="Cari hero…" autocomplete="off"></div>
+          <div class="tsides" id="tokSide">
+            <button type="button" class="b" data-v="b" aria-pressed="true">Biru</button>
+            <button type="button" class="r" data-v="r" aria-pressed="false">Merah</button>
+            <button type="button" class="n" data-v="n" aria-pressed="false">Netral</button>
+          </div>
+          <div class="pills" id="bFilters"></div>
+        </div>
+        <p class="armnote on">Klik hero buat naruh token di papan.</p>
+        <div class="grid" id="bGrid"></div>
+      </section>
+    </div>
+   </div>
+  </div>
+
+  <!-- ============ TIM ============ -->
+  <div class="view scroll" id="viewTeam" hidden>
+    <section class="card" id="teamIndex">
+      <div class="hhead">
+        <div>
+          <h2>Tim</h2>
+          <p>Klik satu tim buat masuk ke rinciannya — roster, hero favorit, statistik winrate, dan riwayat seri lengkap sama draft tiap game.</p>
+        </div>
+        <span class="sp"></span>
+        <div class="acts2">
+          <span class="saved" id="savedTeam">Tersimpan otomatis</span>
+          <button class="pill" id="teamNew">+ Tim baru</button>
+        </div>
+      </div>
+      <div class="tgrid" id="tgrid"></div>
+    </section>
+    <section class="card" id="teamDetail" hidden></section>
+  </div>
+</div><!-- /wrap -->
+
+<datalist id="teamList"></datalist>
+
+<div class="modal" id="cropModal" hidden>
+  <div class="sheet">
+    <h3 id="cropTitle">Atur gambar</h3>
+    <p class="note">Geser gambarnya buat mindahin, pakai slider atau scroll buat zoom. Yang masuk kotak itu yang kesimpen.</p>
+    <div class="cropbox" id="cropBox">
+      <canvas id="cropCanvas"></canvas>
+      <div class="ring"></div>
+    </div>
+    <div class="zoomrow">
+      <span class="lbl">Zoom</span>
+      <input type="range" id="cropZoom" min="1" max="5" step="0.01" value="1" aria-label="Zoom gambar">
+    </div>
+    <div class="foot">
+      <button class="pill" id="cropCancel">Batal</button>
+      <button class="pill on" id="cropOk">Pakai gambar</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileOne" accept="image/*" hidden>
+<input type="file" id="fileMany" accept="image/*" multiple hidden>
+<input type="file" id="fileBg" accept="image/*" hidden>
+<input type="file" id="fileLogo" accept="image/*" hidden>
+<input type="file" id="fileZip" accept=".zip,application/zip" hidden>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="config.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1148,9 +1148,7 @@ body.ddon{cursor:grabbing;user-select:none}
     </div>
     <span class="sp"></span>
     <div class="tabs" role="tablist">
-      <button role="tab" id="tabDraft" aria-selected="true">Scrim</button>
-      <button role="tab" id="tabSim" aria-selected="false">Simulasi</button>
-      <button role="tab" id="tabHero" aria-selected="false">Hero</button>
+      <button role="tab" id="tabHero" aria-selected="true">Hero</button>
       <button role="tab" id="tabRel" aria-selected="false">Relasi</button>
       <button role="tab" id="tabTier" aria-selected="false">Tier</button>
       <button role="tab" id="tabBoard" aria-selected="false">Papan</button>
@@ -1166,232 +1164,10 @@ body.ddon{cursor:grabbing;user-select:none}
   </header>
 
   <!-- ============ DRAFT ============ -->
-  <div class="view" id="viewDraft">
-   <div class="panes">
-    <div class="pane left">
-    <section class="card bar">
-     <div class="barrow">
-      <div class="fld">
-        <span class="lbl">Format seri</span>
-        <div class="seg" id="segFormat"></div>
-      </div>
-      <div class="fld">
-        <span class="lbl">Mode</span>
-        <div class="seg" id="segMode">
-          <button data-v="bp" aria-pressed="true">Ban &amp; Pick</button>
-          <button data-v="arsip" aria-pressed="false">Arsip</button>
-        </div>
-      </div>
-      <div class="fld">
-        <span class="lbl">Sisi game ini</span>
-        <div class="sideset">
-          <span class="who2" id="sideWho"></span>
-          <button class="swap" id="btnSwap">Tukar sisi</button>
-          <button class="swap auto" id="btnAuto" aria-pressed="true" title="Kalau nyala, sisi tukar sendiri tiap ganti game">Auto tukar</button>
-        </div>
-      </div>
-      <button class="start" id="btnStart">Mulai game</button>
-     </div>
-     <div class="scoreboard">
-        <div class="sc" id="sc1">
-          <input type="text" class="tname" id="name1" list="teamList" autocomplete="off" aria-label="Tim pertama" maxlength="28" placeholder="Pilih / tulis tim" title="Pilih tim terdaftar atau tulis nama baru">
-          <span class="v num" id="scoreT1">0</span>
-          <span class="sidechip" id="chip1">Biru</span>
-        </div>
-        <div class="gamebox">
-          <div class="g" id="gameLbl">Game 1</div>
-          <div class="pips" id="pips"></div>
-          <div class="nmhint">Pilih tim atau tulis baru</div>
-        </div>
-        <div class="sc" id="sc2">
-          <input type="text" class="tname" id="name2" list="teamList" autocomplete="off" aria-label="Tim kedua" maxlength="28" placeholder="Pilih / tulis tim" title="Pilih tim terdaftar atau tulis nama baru">
-          <span class="v num" id="scoreT2">0</span>
-          <span class="sidechip" id="chip2">Merah</span>
-        </div>
-      </div>
-    </section>
-
-    <section class="card savebar" id="saveBar" hidden>
-      <span class="sdot" id="saveDot"></span>
-      <span class="stxt" id="saveInfo"></span>
-      <button class="pill sm" id="btnArchive">Simpan ke tim</button>
-    </section>
-
-    <section class="card sug scout" id="scoutSect" hidden>
-      <div class="sughd">
-        <h3>Scouting</h3><span class="sugnote" id="scoutWho"></span>
-        <span class="sp"></span>
-        <label class="thr">min <input type="number" id="scoutMin" min="1" max="20" step="1" value="4"> game</label>
-        <label class="thr">menang ≥ <input type="number" id="scoutWr" min="50" max="95" step="5" value="60">%</label>
-      </div>
-      <div id="scoutBody"></div>
-    </section>
-
-    <section class="card sug" id="sugSect" hidden>
-      <div class="sughd"><h3 id="sugTitle">Saran</h3><span class="sugnote" id="sugNote"></span></div>
-      <div id="sugBody"></div>
-    </section>
-
-    <section class="card spine">
-      <div class="spinerow">
-        <div class="turn idle" id="turn"><div class="who">Belum mulai</div></div>
-        <span class="sp"></span>
-        <div class="acts">
-          <button class="pill sm" id="btnUndo">Undo</button>
-          <button class="pill sm" id="btnResetGame">Ulang game ini</button>
-          <button class="pill sm" id="btnResetSeries">Reset seri</button>
-        </div>
-      </div>
-      <p class="hint" id="hint" hidden>Pilih format seri dan sisi first pick, lalu tekan Mulai game.</p>
-      <div class="winq" id="winq" hidden>
-        <span class="lbl">Menang?</span>
-        <div class="wbtns">
-          <button class="b" data-side="blue" id="winB">Tim 1</button>
-          <button class="r" data-side="red" id="winR">Tim 2</button>
-        </div>
-      </div>
-    </section>
-
-    <div class="board">
-      <section class="card team b">
-        <div class="hd">
-          <input type="text" class="hdname" id="hdB" autocomplete="off" maxlength="28" aria-label="Tim sisi biru" title="Pilih tim terdaftar atau tulis nama baru">
-          <button type="button" class="pickteam" id="pickTeamB" aria-label="Pilih tim terdaftar" title="Pilih tim terdaftar">▾</button>
-          <span class="fp">Biru · First pick</span><span class="cnt" id="cntB">0/5</span>
-        </div>
-        <div class="banrow"><span class="lbl">Ban</span><div class="bans" id="banB"></div></div>
-        <div class="picks" id="pickB"></div>
-      </section>
-
-      <section class="card team r">
-        <div class="hd">
-          <input type="text" class="hdname" id="hdR" autocomplete="off" maxlength="28" aria-label="Tim sisi merah" title="Pilih tim terdaftar atau tulis nama baru">
-          <button type="button" class="pickteam" id="pickTeamR" aria-label="Pilih tim terdaftar" title="Pilih tim terdaftar">▾</button>
-          <span class="fp">Merah</span><span class="cnt" id="cntR">0/5</span>
-        </div>
-        <div class="banrow"><span class="lbl">Ban</span><div class="bans" id="banR"></div></div>
-        <div class="picks" id="pickR"></div>
-      </section>
-    </div>
-
-    <section class="card compare">
-      <div class="cmp b" id="cmpB"></div>
-      <div class="cmp r" id="cmpR"></div>
-    </section>
-
-    <section class="card gbp" id="histSect" hidden>
-      <h3>Draft tiap game</h3><span class="shnote">pick doang — GBP ikut tim, bukan sisi</span>
-      <div class="gpv" id="gpv"></div>
-    </section>
-    </div><!-- /pane left -->
-
-    <div class="pane right">
-      <section class="card flex">
-        <div class="galbar">
-          <div class="search"><input type="search" id="q" placeholder="Cari hero…" autocomplete="off"></div>
-          <span class="galcount" id="galCount"></span>
-          <div class="dens" id="dens" title="Ukuran kotak hero">
-            <button type="button" data-v="s" aria-pressed="false">S</button>
-            <button type="button" data-v="m" aria-pressed="true">M</button>
-            <button type="button" data-v="l" aria-pressed="false">L</button>
-          </div>
-          <div class="pills" id="filters"></div>
-        </div>
-        <div class="legend" id="legend" hidden>
-          <i class="p">★ Prioritas</i>
-          <i class="c" id="legC">Counter pick musuh</i>
-          <i class="k" id="legK">Combo sama pick lo</i>
-          <i class="s" id="legS" hidden>Andalan lawan</i>
-        </div>
-        <div class="grid" id="grid"></div>
-      </section>
-    </div>
-   </div><!-- /panes -->
-  </div>
+  
 
   <!-- ============ SIMULASI ============ -->
-  <div class="view" id="viewSim" hidden>
-   <div class="panes">
-    <div class="pane left">
-    <section class="card bar">
-      <div class="simhead">
-        <div>
-          <h2>Simulasi draft</h2>
-          <p>Ruang latihan bebas — bisa berseri lengkap sama GBP dan tukar sisi, tapi nggak ada skor dan nggak ada yang kecatat ke tim mana pun. Hilang begitu halaman ditutup.</p>
-        </div>
-      </div>
-      <div class="simgame" id="simGameInfo"></div>
-      <div class="acts">
-        <button class="pill" id="simNext">Game kelar → lanjut</button>
-        <button class="pill" id="simUndo">Undo</button>
-        <button class="pill" id="simRedo">Redo</button>
-        <button class="pill" id="simSwap">Tukar sisi</button>
-        <button class="pill" id="simClear">Kosongin papan</button>
-        <button class="pill" id="simReset">Reset seri</button>
-        <span class="sp"></span>
-        <span class="saved warnstore" id="simNote">Nggak disimpan</span>
-      </div>
-      <div class="roombar" id="roomBar">
-        <div class="roomoff" id="roomOff">
-          <span class="lbl">Main berdua</span>
-          <button class="pill sm" id="roomNew">Bikin room</button>
-          <span class="roomor">atau</span>
-          <input type="text" id="roomCode" placeholder="KODE" maxlength="5" autocomplete="off"
-                 aria-label="Kode room" spellcheck="false">
-          <button class="pill sm" id="roomJoin">Masuk</button>
-          <span class="roomhint" id="roomHint"></span>
-        </div>
-        <div class="roomon" id="roomOn" hidden>
-          <span class="roomcode" id="roomCodeOut"></span>
-          <button class="pill sm" id="roomCopy">Salin kode</button>
-          <span class="roomside" id="roomSide"></span>
-          <span class="roomwho" id="roomWho"></span>
-          <span class="roomsync" id="roomSync"></span>
-          <span class="sp"></span>
-          <button class="pill sm danger" id="roomLeave">Keluar room</button>
-        </div>
-      </div>
-    </section>
-
-    <div class="board">
-      <section class="card team b">
-        <div class="hd">
-          <input type="text" class="hdname" id="simNameB" autocomplete="off" maxlength="28" aria-label="Nama sisi biru">
-          <span class="fp">Biru · First pick</span><span class="cnt" id="simCntB">0/5</span>
-        </div>
-        <div class="banrow"><span class="lbl">Ban</span><div class="bans" id="simBanB"></div></div>
-        <div class="picks" id="simPickB"></div>
-      </section>
-
-      <section class="card team r">
-        <div class="hd">
-          <input type="text" class="hdname" id="simNameR" autocomplete="off" maxlength="28" aria-label="Nama sisi merah">
-          <span class="fp">Merah</span><span class="cnt" id="simCntR">0/5</span>
-        </div>
-        <div class="banrow"><span class="lbl">Ban</span><div class="bans" id="simBanR"></div></div>
-        <div class="picks" id="simPickR"></div>
-      </section>
-    </div>
-
-    <section class="card compare">
-      <div class="cmp b" id="simCmpB"></div>
-      <div class="cmp r" id="simCmpR"></div>
-    </section>
-    </div><!-- /pane left -->
-
-    <div class="pane right">
-      <section class="card flex">
-        <div class="galbar">
-          <div class="search"><input type="search" id="simQ" placeholder="Cari hero…" autocomplete="off"></div>
-          <span class="galcount" id="simCount"></span>
-          <div class="pills" id="simFilters"></div>
-        </div>
-        <div class="simturn" id="simTurn"></div>
-        <div class="grid" id="simGrid"></div>
-      </section>
-    </div>
-   </div><!-- /panes -->
-  </div>
+  
 
   <!-- ============ HERO ============ -->
   <div class="view scroll" id="viewHero" hidden>
@@ -2024,15 +1800,7 @@ function freshSeries(f,teams,mode,autoSwap){
 /* archive mode: record old scrims from memory — picks only, no bans, no draft order */
 const archive=()=>S.mode==="arsip";
 const pickSlots=()=>slotsFor("blue","pick").concat(slotsFor("red","pick"));
-function nextEmpty(from){
-  const all=pickSlots();
-  const start=all.indexOf(from);
-  for(let k=0;k<all.length;k++){
-    const i=all[(start+1+k+all.length)%all.length];
-    if(!S.draft.slots[i]) return i;
-  }
-  return null;
-}
+
 const pickCount=()=>pickSlots().filter(i=>S.draft.slots[i]).length;
 const sideOf=tag=>tag==="A"?"blue":"red";
 const otherTeam=t=>t==="t1"?"t2":"t1";
@@ -2076,7 +1844,7 @@ function monogram(n){ return (n.replace(/[^A-Za-z]/g,"").slice(0,2)||"?").toUppe
 
 /* ---- persistence ---- */
 const LS="hokdraft.v1";
-const APP_VER="365d760f";   /* diisi pas build */
+const APP_VER="9862b741";   /* diisi pas build */
 /* id ikut ditulis supaya dokumennya bisa dikenali tanpa lihat path-nya */
 function heroDoc(h){ return {id:h.id,name:h.name,lanes:h.lanes,dmg:h.dmg,img:h.img||null,prio:!!h.prio,offmeta:!!h.offmeta,
   weak:h.weak||[],combo:h.combo||[],custom:!!h.custom}; }
@@ -2130,23 +1898,7 @@ function buildRoster(ov){
 }
 
 const usedSet=()=>new Set(S.draft.slots.filter(Boolean));
-function statusFor(id){
-  const d=S.draft;
-  if(usedSet().has(id)) return "used";
-  if(!d.started||d.done) return "idle";
-  if(archive()){
-    if(d.target==null) return "idle";
-    /* flag a GBP clash but still allow it — archived memory may not be perfect */
-    const t=teamOnSide(sideOf(SEQ[d.target].s));
-    return S.gbp[t].includes(id) ? "wasteban" : "free";
-  }
-  const step=SEQ[d.step], side=sideOf(step.s), me=teamOnSide(side);
-  if(step.p==="pick" && S.gbp[me].includes(id)) return "locked";
-  /* banning what the opponent is already GBP-locked out of denies them nothing
-     and costs you a ban slot — flag it, but still allow it so real games record faithfully */
-  if(step.p==="ban" && S.gbp[otherTeam(me)].includes(id)) return "wasteban";
-  return "free";
-}
+
 function slotsFor(side,phase){ const o=[]; SEQ.forEach((st,i)=>{ if(st.p===phase && sideOf(st.s)===side) o.push(i); }); return o; }
 
 function portrait(h){
@@ -2159,102 +1911,10 @@ function portrait(h){
 }
 
 /* ---- board ---- */
-function renderBoard(){
-  const d=S.draft;
-  if(document.activeElement!==$("hdB")) $("hdB").value=tName(teamOnSide("blue"));
-  if(document.activeElement!==$("hdR")) $("hdR").value=tName(teamOnSide("red"));
-  ["blue","red"].forEach(team=>{
-    const bEl=$(team==="blue"?"banB":"banR"), pEl=$(team==="blue"?"pickB":"pickR");
-    bEl.textContent=""; pEl.textContent="";
-    bEl.closest(".banrow").hidden=archive();
-    slotsFor(team,"ban").forEach(i=>{
-      const h=d.slots[i]?byId.get(d.slots[i]):null;
-      const el=document.createElement("div");
-      el.className="ban"+(h?" fill":"")+(d.started&&!d.done&&d.step===i?" cur":"");
-      el.dataset.slot=i;                       /* sasaran drop */
-      if(h){ el.appendChild(portrait(h)); el.title="Ban: "+h.name+" — seret buat pindah"; }
-      bEl.appendChild(el);
-    });
-    let filled=0;
-    slotsFor(team,"pick").forEach((i,n)=>{
-      const h=d.slots[i]?byId.get(d.slots[i]):null; if(h) filled++;
-      const liveSlot = archive() ? (d.started&&d.target===i) : (d.started&&!d.done&&d.step===i);
-      const el=document.createElement(archive()?"button":"div");
-      el.dataset.slot=i;                       /* sasaran drop */
-      if(archive()){ el.type="button";
-        el.title=h?"Klik buat kosongin "+h.name:"Klik buat isi slot ini"; }
-      else el.title=h?h.name+" — seret buat pindah atau ganti":"Seret hero ke sini";
-      el.className="slot"+(h?"":" vacant")+(liveSlot?" live":"")+(i===lastPlaced?" just":"")+(archive()?" tap":"");
-      const box=document.createElement("div"); box.className="box";
-      if(h){
-        box.appendChild(portrait(h));
-        if(h.dmg){ const t=document.createElement("span"); t.className="dt"; t.textContent=h.dmg==="magic"?"MAG":"FIS"; box.appendChild(t); }
-      }else{
-        const ph=document.createElement("div"); ph.className="ph";
-        const ix=document.createElement("span"); ix.className="idx"; ix.textContent=n+1; ph.appendChild(ix); box.appendChild(ph);
-      }
-      el.appendChild(box);
-      const nm=document.createElement("span"); nm.className="nm";
-      nm.textContent=h?h.name:"Pick "+(n+1);
-      if(h) nm.title=h.name+(h.lanes.length?" · "+h.lanes.map(l=>LN[l]).join(", "):"");
-      el.appendChild(nm);
-      pEl.appendChild(el);
-    });
-    $(team==="blue"?"cntB":"cntR").textContent=filled+"/5";
-    renderComp(team);
-  });
-  lastPlaced=-1;
-}
 
-function renderComp(team){
-  const picks=slotsFor(team,"pick").map(i=>S.draft.slots[i]).filter(Boolean).map(id=>byId.get(id)).filter(Boolean);
-  compInto($(team==="blue"?"cmpB":"cmpR"),
-    tName(teamOnSide(team))+" · "+(team==="blue"?"Biru":"Merah"), picks);
-}
+
 /* dipakai dua tempat: panel Scrim dan panel Simulasi */
-function compInto(el,title,picks){
-  el.textContent="";
-  const h3=document.createElement("h3");
-  h3.textContent=title;
-  el.appendChild(h3);
-  /* Dulu ini nyalain SEMUA lane yang bisa dipegang tiap hero, jadi 3 pick bisa
-     bikin 5 lane kelihatan keisi — nggak nyambung sama yang diredupin di
-     galeri. Sekarang dua-duanya baca laneAssign yang sama. */
-  const taken=laneAssign(picks);
-  const cov=new Set(taken.keys());
 
-  const lanes=document.createElement("div"); lanes.className="lanes";
-  LANES.forEach(l=>{ const s=document.createElement("span");
-    const h=taken.get(l);
-    s.className="ln"+(h?" on":"");
-    s.textContent=LN[l];
-    s.title=h?LN[l]+": "+h.name:LN[l]+" masih kosong";
-    lanes.appendChild(s); });
-  el.appendChild(lanes);
-
-  const p=picks.filter(h=>h.dmg==="physical").length, m=picks.filter(h=>h.dmg==="magic").length, u=picks.length-p-m;
-  const bar=document.createElement("div"); bar.className="dmg";
-  const tot=Math.max(picks.length,1);
-  [["p",p],["m",m],["u",u]].forEach(([c,v])=>{ const i=document.createElement("i"); i.className=c; i.style.width=(v/tot*100)+"%"; bar.appendChild(i); });
-  el.appendChild(bar);
-
-  const key=document.createElement("div"); key.className="dmgkey";
-  const mk=(t,v)=>{ const s=document.createElement("span"); s.append(t+" "); const b=document.createElement("b"); b.className="num"; b.textContent=v; s.appendChild(b); key.appendChild(s); };
-  mk("Fisik",p); mk("Magis",m); if(u) mk("Belum diisi",u);
-  el.appendChild(key);
-
-  const flags=document.createElement("div"); flags.className="flags";
-  const add=t=>{ const f=document.createElement("div"); f.className="flag"; f.textContent=t; flags.appendChild(f); };
-  if(picks.length===5){
-    const miss=LANES.filter(l=>!cov.has(l));
-    if(miss.length) add("Belum ada "+miss.map(l=>LN[l]).join(", "));
-    if(u===0){
-      if(m===0) add("Damage fisik semua — lawan cukup beli armor");
-      else if(p===0) add("Damage magis semua — lawan cukup beli magic resist");
-    }else add(u+" hero belum diisi tipe damage-nya (isi di tab Hero)");
-  }
-  if(flags.children.length) el.appendChild(flags);
-}
 
 /* ---- spine ---- */
 /* Satu baris tipis: siapa yang jalan, langkah ke berapa, dan tombolnya.
@@ -2262,166 +1922,13 @@ function compInto(el,title,picks){
    aktif udah kelihatan nyala di panel tim, dan hitungan 12/18 ngasih
    kemajuan yang sama tanpa makan tempat. Teks petunjuk cuma nongol pas
    bener-bener ngarahin, bukan tiap langkah. */
-function renderSpine(){
-  const d=S.draft, t=$("turn"), hint=$("hint");
-  t.textContent="";
-  const who=document.createElement("div"); who.className="who";
-  const act=document.createElement("div"); act.className="act";
-  const stepN=document.createElement("div"); stepN.className="step";
-  let tip="";
-  if(S.over){
-    const w=S.score.t1>S.score.t2?"t1":"t2";
-    t.className="turn "+(sideOfTeam(w)==="blue"?"b":"r");
-    who.textContent=tName(w)+" menang";
-    act.textContent="Seri selesai "+S.score[w]+"\u2013"+S.score[otherTeam(w)];
-    tip="Tekan Reset seri buat mulai dari nol. GBP bakal dikosongin, nama tim tetap.";
-  }else if(!d.started){
-    t.className="turn idle"; who.textContent="Belum mulai";
-    tip=archive()
-      ? "Mode arsip: isi pick dua tim tanpa ban dan tanpa urutan. Tekan Mulai game."
-      : tName(teamOnSide("blue"))+" di sisi biru, jadi mereka yang first pick. Tekan Tukar sisi kalau kebalik.";
-  }else if(archive()){
-    const n=pickCount();
-    t.className="turn idle"; who.textContent="Mode arsip";
-    act.textContent=n+" dari 10 pick";
-    tip = d.target==null
-      ? "Semua slot keisi. Tentukan pemenangnya di bawah."
-      : (n===0?"Klik slot pick buat milih, terus klik heronya. Klik slot yang udah keisi buat kosongin.":"");
-  }else if(d.done){
-    t.className="turn idle"; who.textContent="Draft selesai";
-    act.textContent="Tentukan pemenang";
-    tip="5 pick tiap tim langsung kekunci GBP, dan sisi otomatis tukar buat game berikutnya.";
-  }else{
-    const st=SEQ[d.step], side=sideOf(st.s);
-    t.className="turn "+(side==="blue"?"b":"r");
-    who.textContent=tName(teamOnSide(side));
-    const n=d.slots.slice(0,d.step).filter((x,i)=>SEQ[i].p===st.p&&sideOf(SEQ[i].s)===side).length+1;
-    act.textContent=(st.p==="ban"?"Ban":"Pick")+" ke-"+n;
-    stepN.textContent=(d.step+1)+"/18";
-  }
-  t.appendChild(who);
-  if(act.textContent) t.appendChild(act);
-  if(stepN.textContent) t.appendChild(stepN);
-  hint.textContent=tip; hint.hidden=!tip;
-  $("winq").hidden = archive() ? !(d.started&&pickCount()>0&&!S.over) : !(d.done&&!S.over);
-  $("btnUndo").disabled = !d.started || (archive()?pickCount()===0:d.step===0);
-  $("winB").textContent=tName(teamOnSide("blue"));
-  $("winR").textContent=tName(teamOnSide("red"));
-}
 
-function renderMatch(){
-  $("scoreT1").textContent=S.score.t1; $("scoreT2").textContent=S.score.t2;
-  if(document.activeElement!==$("name1")) $("name1").value=S.teams.t1;
-  if(document.activeElement!==$("name2")) $("name2").value=S.teams.t2;
-
-  ["t1","t2"].forEach((t,i)=>{
-    const side=sideOfTeam(t);
-    $("sc"+(i+1)).className="sc "+(side==="blue"?"onblue":"onred");
-    const chip=$("chip"+(i+1));
-    chip.className="sidechip "+(side==="blue"?"b":"r");
-    chip.textContent=side==="blue"?"Biru · First pick":"Merah";
-  });
-
-  $("sideWho").innerHTML="";
-  $("sideWho").append(document.createTextNode("Biru: "));
-  const strong=document.createElement("b"); strong.textContent=tName(S.draft.blueTeam);
-  $("sideWho").appendChild(strong);
-  $("btnSwap").hidden=S.over;
-  $("btnAuto").hidden=S.over;
-  $("btnAuto").setAttribute("aria-pressed",String(S.autoSwap!==false));
-  $("btnAuto").textContent=S.autoSwap!==false?"Auto tukar":"Auto tukar mati";
-
-  $("gameLbl").textContent="Game "+S.game;
-  const pips=$("pips"); pips.textContent="";
-  const n=target()*2-1;
-  for(let i=0;i<n;i++){
-    const p=document.createElement("span"); p.className="pip";
-    const r=S.results[i];
-    if(r){ p.classList.add("won"); p.textContent=r.winner==="t1"?"1":"2"; p.title="Game "+(i+1)+": "+tName(r.winner)+" menang"; }
-    pips.appendChild(p);
-  }
-  [...$("segFormat").children].forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S.format)));
-  [...$("segMode").children].forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===(S.mode||"bp"))));
-  $("btnStart").textContent=(S.draft.started&&!S.draft.done)?"Game "+S.game+" jalan":"Mulai game "+S.game;
-  $("btnStart").classList.toggle("muted",S.draft.started||S.over);
-
-  $("histSect").hidden=!S.results.length;
-  if(S.results.length) renderGames();
-  renderSaveBar();
-}
-
-function renderSaveBar(){
-  const bar=$("saveBar"), n=S.results.length;
-  bar.hidden=!n;
-  if(!n) return;
-  const linked=["t1","t2"].filter(k=>S.link&&S.link[k]&&teams.find(x=>x.id===S.link[k]));
-  const names=linked.map(k=>tName(k));
-  const saved=!!S.savedAt;
-  bar.classList.toggle("done",saved);
-  const txt=$("saveInfo"); txt.textContent="";
-  const mk=(s,bold)=>{ const e=document.createElement(bold?"b":"span"); e.textContent=s; txt.appendChild(e); };
-  if(!linked.length){
-    mk(n+" game kecatat di seri ini, tapi belum ada tim yang kepasang. ");
-    mk("Isi nama tim di atas",1); mk(" biar bisa disimpen.");
-  }else if(saved){
-    const d=new Date(S.savedAt);
-    mk("Tersimpan "+pad2(d.getHours())+":"+pad2(d.getMinutes())+" ke ",0);
-    mk(names.join(" & "),1);
-    mk(" — "+n+" game lengkap sama pick-nya. Lihat di tab Tim.");
-  }else{
-    mk(n+" game kecatat. ",0);
-    mk("Belum kesimpen ke tim",1);
-    mk(" — otomatis pas seri selesai, atau tekan tombol ini sekarang.");
-  }
-  $("btnArchive").textContent=saved?"Simpan ulang":"Simpan ke tim";
-  $("btnArchive").hidden=!linked.length;
-}
 
 /* Satu baris per game, nempel tanpa kartu sendiri-sendiri, dan kolomnya
    dipatok ke TIM bukan ke sisi — biar sekali lihat ketahuan tiap tim udah
    kepake hero apa aja sepanjang seri. Ban nggak ditulis: yang dicari di
    sini pool pick, dan ban cuma bikin barisnya dua kali lebih panjang. */
-function renderGames(){
-  const box=$("gpv"); box.textContent="";
-  if(!S.results.length) return;
 
-  const head=document.createElement("div"); head.className="grow ghead";
-  const hg=document.createElement("span"); hg.className="gno"; hg.textContent="";
-  const h1=document.createElement("span"); h1.className="gtn"; h1.textContent=tName("t1");
-  const h2=document.createElement("span"); h2.className="gtn"; h2.textContent=tName("t2");
-  const hw=document.createElement("span"); hw.className="gw"; hw.textContent="Menang";
-  head.append(hg,h1,h2,hw); box.appendChild(head);
-
-  S.results.forEach(r=>{
-    const row=document.createElement("div"); row.className="grow";
-    const no=document.createElement("span"); no.className="gno";
-    const b=document.createElement("b"); b.textContent="G"+r.game;
-    no.appendChild(b);
-    if(r.mode==="arsip"){ const a=document.createElement("i"); a.textContent="arsip"; no.appendChild(a); }
-    row.appendChild(no);
-
-    ["t1","t2"].forEach(team=>{
-      const mine=(r.blueTeam===team)?r.blue:r.red;
-      const side=(r.blueTeam===team)?"b":"r";
-      const cell=document.createElement("div"); cell.className="gpick";
-      const sc=document.createElement("span"); sc.className="sidedot "+side;
-      sc.title=side==="b"?"Sisi biru":"Sisi merah";
-      cell.appendChild(sc);
-      arr(mine).forEach(id=>{
-        const hh=byId.get(id)||{name:id,img:null};
-        const th=document.createElement("div"); th.className="gth"; th.title=hh.name;
-        th.appendChild(portrait(hh)); cell.appendChild(th);
-      });
-      if(!arr(mine).length){ const e=document.createElement("span"); e.className="gnone"; e.textContent="\u2014"; cell.appendChild(e); }
-      row.appendChild(cell);
-    });
-
-    const w=document.createElement("span"); w.className="gw "+(r.winner==="t1"?"t1":"t2");
-    w.textContent=tName(r.winner);
-    row.appendChild(w);
-    box.appendChild(row);
-  });
-}
 
 /* ---- draft gallery ---- */
 const heroOrder=(a,b)=>(a.offmeta?1:0)-(b.offmeta?1:0)
@@ -2481,19 +1988,6 @@ function syncHeads(g,hideAll){
   });
 }
 
-function buildGrid(){
-  const g=$("grid"); g.classList.add("lanecols");
-  emitGallery(g,h=>{
-    const b=document.createElement("button"); b.type="button"; b.className="hc"; b.dataset.id=h.id;
-    b.appendChild(portrait(h));
-    const mk=document.createElement("span"); mk.className="marks"; b.appendChild(mk);
-    const n=document.createElement("span"); n.className="cn"; n.textContent=h.name; b.appendChild(n);
-    return b;
-  });
-  const e=document.createElement("p"); e.className="gridempty"; e.id="gridEmpty"; e.hidden=true;
-  e.textContent="Nggak ada hero yang cocok.";
-  g.appendChild(e); gridBuilt=true;
-}
 /* which heroes are counter- or combo-relevant at THIS step.
    Picking: red = beats what they picked, blue = combos with what I picked.
    Banning: red = beats what I picked (threat), blue = combos with what they picked (enabler). */
@@ -2518,134 +2012,13 @@ function lanesOf(h){ return h?arr(h.lanes).filter(l=>LANES.includes(l)):[]; }
    utamanya, dan itu juga yang nentuin dia masuk bagian mana di galeri —
    jadi yang dicoret selalu lane yang lo lihat di galeri.
    Hero yang lane-nya belum diisi nggak nyoret apa-apa. */
-function laneAssign(hs){
-  const out=new Map();
-  arr(hs).filter(Boolean)
-    .map(h=>({h,ls:lanesOf(h)})).filter(x=>x.ls.length)
-    .sort((a,b)=>a.ls.length-b.ls.length)
-    .forEach(({h,ls})=>{ const f=ls.find(l=>!out.has(l)); if(f) out.set(f,h); });
-  return out;
-}
-function openLanes(picks){
-  const taken=laneAssign(arr(picks).map(id=>byId.get(id)));
-  return LANES.filter(l=>!taken.has(l));
-}
-function laneFree(id,open){
-  const ls=lanesOf(byId.get(id));
-  if(!ls.length) return true;
-  return ls.some(l=>open.includes(l));
-}
 
-function glowMaps(){
-  const d=S.draft, counter={}, combo={};
-  if(archive()||!d.started||d.done||S.over) return {counter,combo,phase:null,open:null};
-  const st=SEQ[d.step], side=sideOf(st.s);
-  const foeSide=side==="blue"?"red":"blue";
-  const mine=slotsFor(side,"pick").map(i=>d.slots[i]).filter(Boolean);
-  const theirs=slotsFor(foeSide,"pick").map(i=>d.slots[i]).filter(Boolean);
-  const beats = st.p==="pick" ? theirs : mine;
-  const withWho = st.p==="pick" ? mine : theirs;
-  /* pas pick, yang relevan lane kita; pas ban, lane merekalah yang nentuin
-     masih bisa diambil apa nggak */
-  const open=openLanes(st.p==="pick"?mine:theirs);
-  const ok=id=>laneFree(id,open);
-  /* Arahnya kebalik dari sebelumnya: sekarang yang dicatat itu "hero ini
-     lemah lawan siapa", jadi lawan dari hero X ya isi daftar X.weak. */
-  beats.forEach(id=>{ const t=byId.get(id); if(!t) return;
-    arr(t.weak).forEach(c=>{ if(ok(c)) counter[c]=(counter[c]||0)+1; }); });
-  withWho.forEach(p=>{ const h=byId.get(p); if(!h) return;
-    (h.combo||[]).forEach(c=>{ if(ok(c)) combo[c]=(combo[c]||0)+1; }); });
-  return {counter,combo,phase:st.p,open};
-}
 
 /* Lane yang udah keisi nggak usah narik mata: heronya diredupin dan cincinnya
    dimatiin. Pas ban, `open` itu lane LAWAN yang masih kosong — hero di lane
    yang udah mereka isi percuma diban. Pas pick, itu lane kita sendiri.
    Hero yang punya dua lane tetep terang selama salah satunya masih kosong. */
-function laneDead(id,open){ return !!open && !laneFree(id,open); }
-function markDeadLanes(g,open,phase){
-  const who=phase==="pick"?"tim lo":"lawan";
-  g.querySelectorAll(".gsec").forEach(sec=>{
-    const l=sec.dataset.lane;
-    const dead=!!open&&LANES.includes(l)&&!open.includes(l);
-    sec.classList.toggle("lanedone",dead);
-    const hd=sec.querySelector(".ghead"); if(!hd) return;
-    let tag=hd.querySelector(".gdone");
-    if(dead){
-      if(!tag){ tag=document.createElement("span"); tag.className="gdone"; hd.appendChild(tag); }
-      tag.textContent=" · udah keisi di "+who;
-    }else if(tag) tag.remove();
-  });
-}
 
-function renderGrid(){
-  if(!gridBuilt) buildGrid();
-  const q=norm(query); let shown=0;
-  const G=glowMaps(), SC=scoutMaps();
-  const lg=$("legend");
-  const anyRel=Object.keys(G.counter).length||Object.keys(G.combo).length;
-  const anyScout=Object.keys(SC.strong).length;
-  $("legC").hidden=!Object.keys(G.counter).length;
-  $("legK").hidden=!Object.keys(G.combo).length;
-  const ls=$("legS");
-  ls.hidden=!anyScout;
-  if(anyScout&&scoutCache) ls.textContent="Andalan "+scoutCache.team.name;
-  lg.hidden=!(anyRel||anyScout);
-  if(!lg.hidden){
-    $("legC").textContent = G.phase==="pick" ? "Counter pick musuh" : "Counter pick lo — kandidat ban";
-    $("legK").textContent = G.phase==="pick" ? "Combo sama pick lo" : "Combo buat musuh — kandidat ban";
-  }
-  [...$("grid").querySelectorAll(".hc")].forEach(b=>{
-    if(!b.dataset.id) return;
-    const h=byId.get(b.dataset.id); if(!h){ b.hidden=true; return; }
-    const passF = filter==="all" ? true : filter==="prio" ? !!h.prio : h.lanes.includes(filter);
-    b.hidden=!(passF && (!q||norm(h.name).includes(q)));
-    if(!b.hidden) shown++;
-    const st=statusFor(h.id);
-    b.classList.toggle("off",st==="used"||st==="idle");
-    b.classList.toggle("locked",st==="locked");
-    b.classList.toggle("waste",st==="wasteban");
-
-    const nc=G.counter[h.id]||0, nk=G.combo[h.id]||0, live=st==="free"||st==="wasteban";
-    const sc=SC.strong[h.id], sw=SC.weak[h.id];
-    const dead=laneDead(h.id,G.open);
-    b.classList.toggle("lanedone",dead&&live);
-    /* Cincin cuma buat dua hal yang nggak berubah tiap langkah: andalan lawan
-       (ungu, menang) sama prioritas kita (kuning). Counter/combo berubah terus
-       tiap ada yang kepick, jadi dia cukup badge C/K di pojok. */
-    const ring = dead ? null : (live&&sc) ? "gl-str" : h.prio ? "gl-prio" : null;
-    b.classList.toggle("glow",!!ring);
-    ["gl-prio","gl-str"].forEach(c=>b.classList.toggle(c,c===ring));
-
-    const marks=b.querySelector(".marks"); marks.textContent="";
-    const addMark=(cls,txt)=>{ const s=document.createElement("span"); s.className="mk "+cls; s.textContent=txt; marks.appendChild(s); };
-    if(live&&sc) addMark("s",sc.w+"\u2013"+(sc.p-sc.w));
-    else if(live&&sw) addMark("wk",sw.w+"\u2013"+(sw.p-sw.w));
-    if(h.prio&&!dead) addMark("p","★");
-    if(live&&nc) addMark("c",nc>1?"C"+nc:"C");
-    if(live&&nk) addMark("k",nk>1?"K"+nk:"K");
-
-    const rel=[];
-    if(dead&&live) rel.push(G.phase==="pick"?"lane ini udah keisi di tim lo":"lane ini udah keisi di tim lawan — percuma diban");
-    if(live&&sc) rel.push("andalan "+(scoutCache?scoutCache.team.name:"lawan")+": "+sc.p+" game, "+sc.w+"\u2013"+(sc.p-sc.w)+" ("+sc.wr+"%)");
-    if(live&&sw) rel.push("lemah di "+(scoutCache?scoutCache.team.name:"lawan")+": "+sw.p+" game, "+sw.w+"\u2013"+(sw.p-sw.w)+" ("+sw.wr+"%)");
-    if(live&&nc) rel.push(G.phase==="pick"?"counter "+nc+" pick musuh":"counter "+nc+" pick lo");
-    if(live&&nk) rel.push(G.phase==="pick"?"combo sama "+nk+" pick lo":"combo sama "+nk+" pick musuh");
-    b.title = st==="locked" ? h.name+" kekunci GBP buat tim ini"
-            : st==="used" ? h.name+" udah kepake game ini"
-            : st==="wasteban" ? h.name+" udah kekunci GBP buat lawan — ban-nya sia-sia"
-            : (h.prio?"★ Prioritas — ":"")+h.name
-              +(h.lanes.length?" · "+h.lanes.map(l=>LN[l]).join(", "):"")
-              +(rel.length?" · "+rel.join(", "):"");
-    const old=b.querySelector(".ph"), fresh=portrait(h);
-    if(old.innerHTML!==fresh.innerHTML||old.getAttribute("style")!==fresh.getAttribute("style")) b.replaceChild(fresh,old);
-    b.querySelector(".cn").textContent=h.name;
-  });
-  $("gridEmpty").hidden=shown>0;
-  syncHeads($("grid"),LANES.includes(filter));
-  markDeadLanes($("grid"),G.open,G.phase);
-  $("galCount").textContent=shown+" hero";
-}
 
 /* ---- hero tab ---- */
 function heroRow(h){
@@ -2664,8 +2037,8 @@ function heroRow(h){
   let nt=null;
   name.oninput=()=>{ clearTimeout(nt); nt=setTimeout(()=>{
     const v=name.value.trim(); if(!v) return;
-    h.name=v; h.edited=true; saveHero(h); gridBuilt=false;
-    renderGrid(); renderBoard(); renderMatch();
+    h.name=v; h.edited=true; saveHero(h);
+    renderHeroList();
   },420); };
   row.appendChild(name);
 
@@ -2678,7 +2051,6 @@ function heroRow(h){
       if(i>=0) h.lanes.splice(i,1); else h.lanes.push(l);
       h.edited=true; saveHero(h);
       b.setAttribute("aria-pressed",String(h.lanes.includes(l)));
-      renderGrid(); renderBoard();
     };
     lanes.appendChild(b);
   });
@@ -2690,7 +2062,7 @@ function heroRow(h){
     const o=document.createElement("option"); o.value=v; o.textContent=t; dmg.appendChild(o); });
   dmg.value=h.dmg||"";
   dmg.onchange=()=>{ h.dmg=dmg.value||null; h.edited=true; saveHero(h);
-    dmg.classList.toggle("unset",!h.dmg); renderMeters(); renderBoard(); };
+    dmg.classList.toggle("unset",!h.dmg); renderMeters(); };
   row.appendChild(dmg);
 
   const meta=document.createElement("button"); meta.type="button"; meta.className="hmeta";
@@ -2703,7 +2075,7 @@ function heroRow(h){
     meta.setAttribute("aria-pressed",String(!!h.offmeta));
     meta.title=metaTip();
     gridBuilt=false; relGridBuilt=false; bGridBuilt=false; simGridBuilt=false;
-    renderGrid(); renderMeters();
+    renderMeters();
     if(hFilter==="gameta") renderHeroList();
   };
   row.appendChild(meta);
@@ -2715,7 +2087,7 @@ function heroRow(h){
     h.prio=!h.prio; h.edited=true; saveHero(h);
     star.setAttribute("aria-pressed",String(!!h.prio));
     star.title=h.prio?h.name+" ditandai prioritas":"Tandai "+h.name+" sebagai prioritas";
-    gridBuilt=false; renderGrid(); renderMeters();
+    gridBuilt=false; renderMeters();
     if(hFilter==="prio") renderHeroList();
   };
   row.appendChild(star);
@@ -2725,7 +2097,7 @@ function heroRow(h){
   if(h.custom) del.onclick=()=>{
     heroes=heroes.filter(x=>x.id!==h.id); byId.delete(h.id);
     store.doc("heroes/"+h.id).delete().catch(()=>{});
-    lsSave(); gridBuilt=false; renderHeroList(); renderGrid(); renderMeters();
+    lsSave(); gridBuilt=false; renderHeroList(); renderMeters();
     toast(h.name+" dihapus.");
   };
   row.appendChild(del);
@@ -4006,9 +3378,11 @@ function renderTeamDetail(t){
   let nt=null;
   nm.oninput=()=>{ clearTimeout(nt); nt=setTimeout(()=>{
     t.name=nm.value.trim()||"Tim baru"; saveTeam(t); renderTeamList();
+    /* nama tim juga nempel di seri yang kesimpen; dulu ini micu render
+       ulang papan draft, sekarang cukup disimpen */
     let touched=false;
     ["t1","t2"].forEach(k=>{ if(S.link&&S.link[k]===t.id){ S.teams[k]=t.name; touched=true; } });
-    if(touched){ queueSave(); renderDraft(); }
+    if(touched) queueSave();
   },380); };
   const sub=document.createElement("div"); sub.className="dhsub";
   if(SR){
@@ -4260,55 +3634,10 @@ function renderTeamList(){
   teams.forEach(t=>{ const o=document.createElement("option"); o.value=t.name; dl.appendChild(o); });
 }
 /* typing a name in the draft either picks a registered team or registers a new one */
-function linkTeamByName(slot,raw){
-  const name=(raw||"").trim();
-  if(!name){ return; }
-  S.teams[slot]=name;
-  S.link=S.link||{t1:null,t2:null};
-  let t=teams.find(x=>norm(x.name)===norm(name));
-  if(!t){
-    t=freshTeam(); t.name=name; teams.push(t); saveTeam(t); renderTeamList();
-    toast(name+" didaftarin ke tab Tim.");
-  }
-  S.link[slot]=t.id;
-  queueSave(); renderDraft();
-  if(view==="team") renderTeams();
-}
+
 /* store the full drafts, not just the score — the picks are the point of archiving.
    Each team keeps its own perspective so "what do they always pick" is a direct read. */
-function archiveSeries(){
-  if(!S.results.length) return 0;
-  if(!S.link||(!S.link.t1&&!S.link.t2)) return -1;
-  if(!S.sid) S.sid="s"+Date.now().toString(36);
-  const stamp=Date.now();
-  let n=0;
-  ["t1","t2"].forEach(k=>{
-    const id=S.link[k]; if(!id) return;
-    const t=teams.find(x=>x.id===id); if(!t) return;
-    const foe=k==="t1"?"t2":"t1";
-    const games=S.results.map(r=>{
-      const mine=r.blueTeam===k?"blue":"red";
-      return {g:r.game,side:mine,win:r.winner===k,
-        mine:(mine==="blue"?r.blue:r.red)||[],
-        theirs:(mine==="blue"?r.red:r.blue)||[],
-        myBans:(mine==="blue"?r.blueBans:r.redBans)||null,
-        theirBans:(mine==="blue"?r.redBans:r.blueBans)||null};
-    });
-    t.history=arr(t.history).filter(h=>h.sid!==S.sid);
-    t.history.push({sid:S.sid,at:stamp,vs:tName(foe),mode:S.mode||"bp",
-      win:S.score[k]>S.score[foe],score:S.score[k]+"-"+S.score[foe],games});
-    saveTeam(t); n++;
-  });
-  if(n){ S.savedAt=stamp; queueSave(); }
-  return n;
-}
-function saveSeriesNow(){
-  const n=archiveSeries();
-  if(n===0){ toast("Belum ada game yang selesai buat disimpen."); return; }
-  if(n===-1){ toast("Isi nama tim dulu di atas — seri nyimpennya ke tim."); return; }
-  renderDraft(); if(view==="team") renderTeams();
-  toast(S.results.length+" game kesimpen ke "+(n===2?"dua tim":"tim yang kepasang")+".");
-}
+
 
 /* ---- relasi ----
    Yang dicatat user: "hero ini LEMAH lawan siapa" (h.weak). Arah ini dipilih
@@ -4458,105 +3787,31 @@ function relClick(id){
 }
 
 /* ---- draft suggestions, built only from what the user entered ---- */
-function topOf(map,n){
-  return Object.entries(map).sort((a,b)=>b[1]-a[1]||tn(a[0]).localeCompare(tn(b[0]))).slice(0,n||10);
-}
-function suggest(){
-  const d=S.draft;
-  if(archive()||!d.started||d.done||S.over) return null;
-  const st=SEQ[d.step], side=sideOf(st.s), me=teamOnSide(side), foe=otherTeam(me);
-  const foeSide=side==="blue"?"red":"blue";
-  const mine=slotsFor(side,"pick").map(i=>d.slots[i]).filter(Boolean);
-  const theirs=slotsFor(foeSide,"pick").map(i=>d.slots[i]).filter(Boolean);
-  const used=usedSet();
-  const free=id=>byId.has(id)&&!used.has(id);
 
-  if(st.p==="pick"){
-    const combo={},counter={};
-    const open=openLanes(mine);
-    const ok=c=>free(c)&&!S.gbp[me].includes(c)&&laneFree(c,open);
-    mine.forEach(p=>{ const h=byId.get(p); if(!h) return;
-      (h.combo||[]).forEach(c=>{ if(ok(c)) combo[c]=(combo[c]||0)+1; }); });
-    theirs.forEach(id=>{ const t=byId.get(id); if(!t) return;
-      arr(t.weak).forEach(c=>{ if(ok(c)) counter[c]=(counter[c]||0)+1; }); });
-    return {kind:"pick",rows:[
-      ["Combo sama pick lo",topOf(combo,10)],
-      ["Counter buat pick musuh",topOf(counter,10)]
-    ]};
-  }
-  const threat={};
-  /* lane musuh yang masih kosong: ngeban hero buat slot yang udah keisi
-     itu ban kebuang */
-  const fopen=openLanes(theirs);
-  mine.forEach(id=>{ const t=byId.get(id); if(!t) return;
-    arr(t.weak).forEach(c=>{ if(free(c)&&!S.gbp[foe].includes(c)&&laneFree(c,fopen)) threat[c]=(threat[c]||0)+1; }); });
-  return {kind:"ban",rows:[["Bahaya buat pick lo — kandidat ban",topOf(threat,10)]]};
-}
-function renderSuggest(){
-  const s=suggest();
-  const sect=$("sugSect");
-  const anyData=heroes.some(h=>arr(h.weak).length||arr(h.combo).length);
-  if(!s||!anyData){ sect.hidden=true; return; }
-  sect.hidden=false;
-  const d=S.draft, st=SEQ[d.step], side=sideOf(st.s);
-  $("sugTitle").textContent = s.kind==="pick" ? "Saran pick" : "Saran ban";
-  $("sugNote").textContent = "buat "+tName(teamOnSide(side));
-  const body=$("sugBody"); body.textContent="";
-  s.rows.forEach(([label,items])=>{
-    const row=document.createElement("div"); row.className="sugrow";
-    const k=document.createElement("span"); k.className="k"; k.textContent=label; row.appendChild(k);
-    if(!items.length){
-      const e=document.createElement("span"); e.className="sugempty"; e.textContent="Belum ada yang cocok dari data lo.";
-      row.appendChild(e);
-    }else{
-      const wrap=document.createElement("div"); wrap.className="sugs";
-      items.forEach(([id,n])=>{
-        const h=byId.get(id);
-        const b=document.createElement("button"); b.type="button"; b.className="sugp"; b.dataset.id=id;
-        b.title=h.name+" — cocok sama "+n+" hero";
-        const box=document.createElement("div"); box.className="box2"; box.appendChild(portrait(h));
-        b.appendChild(box);
-        if(n>1){ const c=document.createElement("span"); c.className="n"; c.textContent=n; b.appendChild(c); }
-        const nm=document.createElement("span"); nm.className="pn2"; nm.textContent=h.name; b.appendChild(nm);
-        b.onclick=()=>pickHero(id);
-        wrap.appendChild(b);
-      });
-      row.appendChild(wrap);
-    }
-    body.appendChild(row);
-  });
-}
 
 /* ---- view switching ---- */
+const VIEWS=["hero","rel","tier","board","team"];
 function setView(v){
+  if(!VIEWS.includes(v)) v=VIEWS[0];
   view=v;
-  $("viewDraft").hidden = v!=="draft";
-  $("viewHero").hidden  = v!=="hero";
-  $("viewRel").hidden   = v!=="rel";
-  $("viewTier").hidden  = v!=="tier";
-  $("viewBoard").hidden = v!=="board";
-  $("viewTeam").hidden  = v!=="team";
-  $("viewSim").hidden   = v!=="sim";
-  $("tabDraft").setAttribute("aria-selected",String(v==="draft"));
-  $("tabHero").setAttribute("aria-selected",String(v==="hero"));
-  $("tabRel").setAttribute("aria-selected",String(v==="rel"));
-  $("tabTier").setAttribute("aria-selected",String(v==="tier"));
-  $("tabBoard").setAttribute("aria-selected",String(v==="board"));
-  $("tabTeam").setAttribute("aria-selected",String(v==="team"));
-  $("tabSim").setAttribute("aria-selected",String(v==="sim"));
+  VIEWS.forEach(k=>{
+    const vw=$("view"+k[0].toUpperCase()+k.slice(1));
+    if(vw) vw.hidden=k!==v;
+    const tb=$("tab"+k[0].toUpperCase()+k.slice(1));
+    if(tb) tb.setAttribute("aria-selected",String(k===v));
+  });
   try{ if(location.hash.replace("#","")!==v) history.replaceState(null,"","#"+v); }catch(e){}
   if(v==="hero"){ renderHeroList(); renderMeters(); }
   if(v==="rel"){ relGridBuilt=false; renderRel(); renderRelGrid(); }
   if(v==="tier"){ openTier(); }
   if(v==="board"){ bGridBuilt=false; renderWhiteboard(); renderBGrid(); }
   if(v==="team"){ renderTeams(); }
-  if(v==="sim"){ simGridBuilt=false; simRender(); }
 }
 
 /* ---- actions ---- */
 function toast(msg){ const t=document.createElement("div"); t.className="toast"; t.textContent=msg;
   document.body.appendChild(t); setTimeout(()=>t.remove(),2600); }
-function scrollToTurn(){ try{ $("turn").scrollIntoView({block:"center",behavior:"smooth"}); }catch(e){} }
+
 
 /* ──────────────────────────────────────────────────────────────
    Naro hero ke SLOT TERTENTU, bukan ke langkah berikutnya.
@@ -4570,171 +3825,20 @@ function scrollToTurn(){ try{ $("turn").scrollIntoView({block:"center",behavior:
    tetap tau konteksnya — semuanya baca SEQ[d.step]. Tanpa ini, ngisi nggak
    urut bakal matiin semua panel itu.
    ────────────────────────────────────────────────────────────── */
-function firstEmptyStep(){
-  const i=S.draft.slots.findIndex(x=>!x);
-  return i<0?SEQ.length:i;
-}
-function dropHeroAt(id,slot){
-  const d=S.draft;
-  if(!d.started||S.over){ if(!S.over) toast("Tekan Mulai game dulu."); return false; }
-  if(!SEQ[slot]) return false;
-  if(archive()&&SEQ[slot].p==="ban"){ toast("Mode arsip cuma nyimpen pick."); return false; }
-  const h=byId.get(id); if(!h) return false;
-  /* hero yang udah kepake di slot LAIN nggak boleh dobel; kalau dia emang
-     udah ada di slot ini, ya nggak ngapa-ngapain */
-  const at=d.slots.indexOf(id);
-  if(at>=0&&at!==slot){ toast(h.name+" udah kepake di game ini."); return false; }
-  const side=sideOf(SEQ[slot].s), me=teamOnSide(side);
-  if(SEQ[slot].p==="pick"&&arr(S.gbp[me]).includes(id)){
-    toast(h.name+" kekunci GBP buat "+tName(me)+"."); return false;
-  }
-  const over=d.slots[slot]?byId.get(d.slots[slot]):null;
-  d.slots[slot]=id; lastPlaced=slot;
-  if(archive()){ d.target=nextEmpty(slot); d.done=pickCount()===10; }
-  else { d.step=firstEmptyStep(); d.done=d.slots.every(Boolean); }
-  queueSave(); renderDraft();
-  toast(h.name+" → "+(SEQ[slot].p==="ban"?"Ban":"Pick")+" "+tName(me)
-    +(over&&over.id!==id?" (gantiin "+over.name+")":""));
-  return true;
-}
-function clearSlot(slot){
-  const d=S.draft, id=d.slots[slot];
-  if(!id) return;
-  const nm=(byId.get(id)||{name:"Slot"}).name;
-  d.slots[slot]=null;
-  if(archive()){ d.target=slot; d.done=false; }
-  else { d.step=firstEmptyStep(); d.done=false; }
-  queueSave(); renderDraft(); toast(nm+" dikosongin.");
-}
-function swapSlots(a,b){
-  const d=S.draft;
-  if(a===b) return;
-  /* ban nggak bisa tuker sama pick: beda jenis slot, nanti datanya ngawur */
-  if(!SEQ[a]||!SEQ[b]||SEQ[a].p!==SEQ[b].p) { toast("Ban cuma bisa tuker sama ban, pick sama pick."); return; }
-  const t=d.slots[a]; d.slots[a]=d.slots[b]; d.slots[b]=t;
-  lastPlaced=b;
-  if(!archive()){ d.step=firstEmptyStep(); d.done=d.slots.every(Boolean); }
-  queueSave(); renderDraft();
-}
 
-function tapSlot(i){
-  const d=S.draft;
-  if(!archive()||!d.started||S.over) return;
-  if(d.slots[i]){
-    const nm=(byId.get(d.slots[i])||{name:"Slot"}).name;
-    d.slots[i]=null; d.done=false; d.target=i;
-    queueSave(); renderDraft(); toast(nm+" dikosongin.");
-  }else{ d.target=i; renderDraft(); }
-}
-function pickHero(id){
-  const d=S.draft;
-  if(!d.started||S.over){ if(!d.started&&!S.over) toast("Tekan Mulai game dulu."); return; }
-  const st=statusFor(id);
-  if(st==="used"){ toast((byId.get(id)||{}).name+" udah kepake game ini."); return; }
-  if(archive()){
-    if(d.target==null){ toast("Klik slot pick yang mau diisi dulu."); return; }
-    const h=byId.get(id), at=d.target;
-    d.slots[at]=id; lastPlaced=at;
-    d.target=nextEmpty(at);
-    d.done=pickCount()===10;
-    queueSave(); renderDraft();
-    toast(h.name+" → "+tName(teamOnSide(sideOf(SEQ[at].s)))+" ("+pickCount()+"/10)");
-    return;
-  }
-  if(d.done){ return; }
-  if(st==="locked"){ toast((byId.get(id)||{}).name+" kekunci GBP buat tim ini."); return; }
-  const step=SEQ[d.step], side=sideOf(step.s), h=byId.get(id);
-  const wasted = st==="wasteban";
-  const n=d.slots.slice(0,d.step).filter((x,i)=>SEQ[i].p===step.p&&sideOf(SEQ[i].s)===side).length+1;
-  d.slots[d.step]=id; lastPlaced=d.step; d.step++;
-  if(d.step>=SEQ.length) d.done=true;
-  queueSave(); renderDraft();
-  toast(wasted
-    ? h.name+" di-ban, tapi "+tName(otherTeam(teamOnSide(side)))+" emang udah nggak bisa pakai dia."
-    : h.name+" → "+(step.p==="ban"?"Ban":"Pick")+" "+n+" "+tName(teamOnSide(side)));
-}
-function undo(){
-  const d=S.draft; if(!d.started) return;
-  if(archive()){
-    if(lastPlaced>=0&&d.slots[lastPlaced]){ d.slots[lastPlaced]=null; d.target=lastPlaced; }
-    else{ const f=pickSlots().filter(i=>d.slots[i]); if(!f.length) return;
-      const i=f[f.length-1]; d.slots[i]=null; d.target=i; }
-    d.done=false; lastPlaced=-1; queueSave(); renderDraft(); return;
-  }
-  if(d.step===0) return;
-  d.step--; d.slots[d.step]=null; d.done=false; queueSave(); renderDraft(); }
-function startGame(){
-  if(S.over){ toast("Seri udah selesai. Tekan Reset seri dulu."); return; }
-  if(S.draft.started && !S.draft.done){ toast("Game "+S.game+" udah jalan — klik hero di panel kanan."); scrollToTurn(); return; }
-  if(S.draft.done){ toast("Draft game ini udah penuh. Tentukan pemenangnya dulu."); scrollToTurn(); return; }
-  S.draft.started=true; S.draft.step=0;
-  if(archive()){
-    S.draft.target=pickSlots()[0];
-    queueSave(); renderDraft();
-    toast("Mode arsip — klik slot pick, terus pilih heronya.");
-    return;
-  }
-  queueSave(); renderDraft();
-  toast("Game "+S.game+" mulai — "+tName(teamOnSide("blue"))+" (biru) ban ke-1.");
-}
-function resetGame(){ S.draft=freshDraft(S.draft.blueTeam); queueSave(); renderDraft(); toast("Game diulang."); }
-function resetSeries(){ const lk=S.link; S=freshSeries(S.format,S.teams,S.mode,S.autoSwap);
-  if(lk) S.link=lk; queueSave(); renderDraft(); toast("Seri direset. GBP dikosongin, nama tim tetap."); }
+
 /* always available: it only relabels which team sits on which side,
    so a draft already in progress keeps its picks and just gets the right owners */
-function swapSides(){
-  if(S.over){ toast("Seri udah selesai. Tekan Reset seri dulu."); return; }
-  S.draft.blueTeam=otherTeam(S.draft.blueTeam);
-  queueSave(); renderDraft();
-  const placed=S.draft.slots.filter(Boolean).length;
-  toast(tName(S.draft.blueTeam)+" sekarang di biru"+(placed?" — "+placed+" pilihan ikut pindah pemilik.":" (first pick)."));
-}
-/* sides alternate every game regardless of result; use Tukar sisi to override */
-function recordWinner(side){
-  const d=S.draft;
-  if(S.over) return;
-  if(archive()){ if(!d.started||pickCount()===0) return; }
-  else if(!d.done) return;
-  const winTeam=teamOnSide(side), loseTeam=otherTeam(winTeam);
-  ["blue","red"].forEach(s=>{
-    const t=teamOnSide(s);
-    slotsFor(s,"pick").forEach(i=>{ const id=d.slots[i]; if(id&&!S.gbp[t].includes(id)) S.gbp[t].push(id); });
-  });
-  const rec={game:S.game,winner:winTeam,blueTeam:d.blueTeam,
-    blue:slotsFor("blue","pick").map(i=>d.slots[i]).filter(Boolean),
-    red:slotsFor("red","pick").map(i=>d.slots[i]).filter(Boolean)};
-  if(archive()) rec.mode="arsip";          /* no bans recorded, by design */
-  else{
-    rec.blueBans=slotsFor("blue","ban").map(i=>d.slots[i]);
-    rec.redBans=slotsFor("red","ban").map(i=>d.slots[i]);
-  }
-  S.results.push(rec);
-  S.score[winTeam]++;
-  if(S.score[winTeam]>=target()){
-    S.over=true;
-    const n=archiveSeries();
-    toast(tName(winTeam)+" menang seri "+S.score[winTeam]+"–"+S.score[loseTeam]
-      +(n>0?" · kesimpen ke tim":n===-1?" · belum kesimpen, isi nama tim dulu":""));
-  }else{
-    S.game++;
-    const swap=S.autoSwap!==false;
-    const nextBlue=swap?otherTeam(d.blueTeam):d.blueTeam;
-    S.draft=freshDraft(nextBlue);
-    if(archive()) S.draft.target=pickSlots()[0];
-    toast(swap
-      ? "Game "+S.game+": sisi tukar — "+tName(nextBlue)+" sekarang biru."
-      : "Game "+S.game+" siap. Sisi tetap — tekan Tukar sisi kalau mau ganti.");
-  }
-  queueSave(); renderDraft();
-}
 
-function renderDraft(){ renderMatch(); renderBoard(); renderSpine(); renderScout(); renderGrid(); renderSuggest(); }
-function render(){ renderDraft();
+/* sides alternate every game regardless of result; use Tukar sisi to override */
+
+
+function render(){
   if(view==="hero"){ renderHeroList(); renderMeters(); }
   if(view==="rel"){ renderRel(); renderRelGrid(); }
+  if(view==="tier"){ renderTier(); }
   if(view==="board"){ renderWhiteboard(); renderBGrid(); }
-  if(view==="team"){ renderTeams(); }
-  if(view==="sim"){ simRenderGrid(); } }
+  if(view==="team"){ renderTeams(); } }
 
 /* ---- crop ---- */
 const OUT=512;                       /* stored square size */
@@ -4853,7 +3957,6 @@ async function uploadFor(id,file){
     toast("Upload "+h.name+"…");
     const res=await assets.upload(file);
     h.img=res.id; h.edited=true; saveHero(h);
-    gridBuilt=false; renderGrid(); renderBoard();
     if(view==="hero"){ renderHeroList(); renderMeters(); }
     toast("Gambar "+h.name+" kesimpen.");
   }catch(e){ toast("Upload gagal: "+(e&&e.code?e.code:"error")); }
@@ -4885,7 +3988,7 @@ function addHero(){
   heroes.push(h); heroes.sort((a,b)=>a.name.localeCompare(b.name)); byId.set(id,h);
   saveHero(h); gridBuilt=false; hQuery=""; $("hq").value=""; hFilter="all";
   [...$("hFilters").children].forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.v==="all")));
-  renderHeroList(); renderGrid(); renderMeters();
+  renderHeroList(); renderMeters();
   const row=$("hlist").querySelector('[data-id="'+id+'"]');
   if(row){ row.scrollIntoView({block:"center",behavior:"smooth"});
     const inp=row.querySelector(".hname"); if(inp){ inp.focus(); inp.select(); } }
@@ -5002,315 +4105,28 @@ function guessType(p){
    ────────────────────────────────────────────────────────────── */
 let SIM=null, simQuery="", simFilter="all", simGridBuilt=false, simAt=-1, simGbpOpen=null;
 /* tombolnya bisa kepencet sebelum tab-nya pernah kebuka */
-function simState(){ if(!SIM) SIM=freshSim(); return SIM; }
 
-function freshSim(){
-  return {slots:SEQ.map(()=>null),nameA:"Tim A",nameB:"Tim B",
-    blueIs:"a",                     /* tim mana yang lagi di sisi biru */
-    game:1,
-    gbp:{a:[],b:[]},                /* hero kepake, nempel ke tim */
-    cursor:0,past:[],future:[]};
-}
-function simFreshBoard(){ SIM.slots=SEQ.map(()=>null); SIM.cursor=0; SIM.past=[]; SIM.future=[]; }
 
 /* peta sisi <-> tim buat game yang lagi jalan */
 const simTeamOn=side=>side==="blue"?SIM.blueIs:(SIM.blueIs==="a"?"b":"a");
 const simSideOf=team=>team===SIM.blueIs?"blue":"red";
 const simName=team=>team==="a"?SIM.nameA:SIM.nameB;
-function simSetName(team,v){ if(team==="a") SIM.nameA=v||"Tim A"; else SIM.nameB=v||"Tim B"; }
 
-function simSnapshot(){ return SIM.slots.slice(); }
-function simPush(){ SIM.past.push(simSnapshot()); if(SIM.past.length>80) SIM.past.shift(); SIM.future.length=0; }
-function simFirstEmpty(){ for(let i=0;i<SEQ.length;i++) if(!SIM.slots[i]) return i; return -1; }
-function simCursor(){
-  if(!SIM) return -1;                 /* tombol filter bisa kepencet sebelum tab-nya kebuka */
-  if(SIM.cursor>=0&&SIM.cursor<SEQ.length&&!SIM.slots[SIM.cursor]) return SIM.cursor;
-  return simFirstEmpty();
-}
-function simUsed(){ return new Set(SIM?SIM.slots.filter(Boolean):[]); }
+
 const simPicksOf=side=>SIM?slotsFor(side,"pick").map(i=>SIM.slots[i]).filter(Boolean):[];
 
 /* status hero buat langkah yang lagi dituju — kembaran statusOf di Scrim */
-function simStatus(id){
-  const i=simCursor();
-  if(simUsed().has(id)) return "used";
-  if(i<0) return "free";
-  const st=SEQ[i], me=simTeamOn(sideOf(st.s)), foe=me==="a"?"b":"a";
-  if(st.p==="pick" && SIM.gbp[me].includes(id)) return "locked";
-  if(st.p==="ban"  && SIM.gbp[foe].includes(id)) return "wasteban";
-  return "free";
-}
 
-function simGuard(){
-  if(!room) return true;
-  if(roomMyTurn()) return true;
-  const s=roomTurnSide();
-  toast("Lagi giliran "+simName(simTeamOn(s))+".");
-  return false;
-}
-function simSet(id){
-  if(!simGuard()) return;
-  const i=simCursor();
-  if(i<0){ toast("Draft penuh. Pencet “Game kelar” buat lanjut ke game berikutnya."); return; }
-  const st=simStatus(id);
-  if(st==="used"){ toast("Hero itu udah kepake di draft ini."); return; }
-  if(st==="locked"){ toast(byId.get(id).name+" udah dipake tim ini di game sebelumnya (GBP)."); return; }
-  simPush();
-  SIM.slots[i]=id;
-  SIM.cursor=simFirstEmpty();
-  simAt=i;
-  simRender(); roomPush();
-}
-function simClearSlot(i){
-  if(room&&simTeamOn(sideOf(SEQ[i].s))!==room.team){ toast("Itu slot lawan."); return; }
-  if(!SIM.slots[i]){ if(!room) SIM.cursor=i; simRender(); return; }
-  simPush(); SIM.slots[i]=null; SIM.cursor=room?simFirstEmpty():i; simRender(); roomPush();
-}
-function simUndo(){ if(!SIM||!SIM.past.length) return;
-  SIM.future.push(simSnapshot()); SIM.slots=SIM.past.pop(); SIM.cursor=simFirstEmpty(); simRender(); roomPush(); }
-function simRedo(){ if(!SIM||!SIM.future.length) return;
-  SIM.past.push(simSnapshot()); SIM.slots=SIM.future.pop(); SIM.cursor=simFirstEmpty(); simRender(); roomPush(); }
 
 /* Game kelar: pick masuk GBP tim masing-masing, sisi tukeran, papan kosong.
    Nggak ada skor — siapa yang menang bukan urusan ruang latihan. */
-function simNextGame(){
-  simState();
-  if(room&&room.team!=="a"){ toast("Yang bikin room yang majuin game."); return; }
-  const bp=simPicksOf("blue"), rp=simPicksOf("red");
-  if(!bp.length&&!rp.length){ toast("Belum ada pick buat dikunci."); return; }
-  const tb=simTeamOn("blue"), tr=simTeamOn("red");
-  bp.forEach(id=>{ if(!SIM.gbp[tb].includes(id)) SIM.gbp[tb].push(id); });
-  rp.forEach(id=>{ if(!SIM.gbp[tr].includes(id)) SIM.gbp[tr].push(id); });
-  SIM.game++;
-  SIM.blueIs=SIM.blueIs==="a"?"b":"a";
-  simFreshBoard();
-  simRender(); roomPush();
-  toast("Game "+SIM.game+" — "+simName(SIM.blueIs)+" pindah ke biru.");
-}
-function simResetSeries(){
-  simState();
-  if(room&&room.team!=="a"){ toast("Yang bikin room yang reset seri."); return; }
-  SIM.game=1; SIM.gbp={a:[],b:[]}; SIM.blueIs="a";
-  simFreshBoard(); simRender(); roomPush();
-  toast("Seri simulasi direset.");
-}
+
 
 /* glow counter/combo buat langkah yang lagi dituju */
-function simGlow(){
-  const counter={},combo={};
-  const i=simCursor();
-  if(i<0) return {counter,combo,phase:null,open:null};
-  const st=SEQ[i], side=sideOf(st.s), foe=side==="blue"?"red":"blue";
-  const mine=simPicksOf(side), theirs=simPicksOf(foe);
-  const beats = st.p==="pick" ? theirs : mine;
-  const withWho = st.p==="pick" ? mine : theirs;
-  /* saringan lane yang sama kayak tab Scrim — sebelumnya ok() dipanggil di sini
-     tapi nggak pernah dibikin, jadi simGlow() selalu ngelempar error dan
-     seluruh render grid Simulasi ikut mati di tengah jalan */
-  const open=openLanes(st.p==="pick"?mine:theirs);
-  const ok=id=>laneFree(id,open);
-  beats.forEach(id=>{ const t=byId.get(id); if(!t) return;
-    arr(t.weak).forEach(c=>{ if(ok(c)) counter[c]=(counter[c]||0)+1; }); });
-  withWho.forEach(p=>{ const h=byId.get(p); if(!h) return;
-    arr(h.combo).forEach(c=>{ if(ok(c)) combo[c]=(combo[c]||0)+1; }); });
-  return {counter,combo,phase:st.p,open};
-}
 
-function simBuildGrid(){
-  const g=$("simGrid"); g.classList.add("lanecols");
-  emitGallery(g,h=>{
-    const b=document.createElement("button"); b.type="button"; b.className="hc"; b.dataset.id=h.id;
-    b.appendChild(portrait(h));
-    const mk=document.createElement("span"); mk.className="marks"; b.appendChild(mk);
-    const n=document.createElement("span"); n.className="cn"; n.textContent=h.name; b.appendChild(n);
-    return b;
-  });
-  const e=document.createElement("p"); e.className="gridempty"; e.id="simEmpty"; e.hidden=true;
-  e.textContent="Nggak ada hero yang cocok.";
-  g.appendChild(e); simGridBuilt=true;
-}
-function simRenderGrid(){
-  simState();
-  if(!simGridBuilt) simBuildGrid();
-  const q=norm(simQuery), G=simGlow();
-  let shown=0;
-  [...$("simGrid").querySelectorAll(".hc")].forEach(el=>{
-    if(!el.dataset||!el.dataset.id) return;
-    const h=byId.get(el.dataset.id); if(!h){ el.hidden=true; return; }
-    const passQ=!q||norm(h.name).includes(q);
-    const passF=simFilter==="all"?true:simFilter==="prio"?!!h.prio:arr(h.lanes).includes(simFilter);
-    const vis=passQ&&passF;
-    el.hidden=!vis; if(vis) shown++;
-    const st=simStatus(h.id);
-    const dead=st==="used"||st==="locked";
-    el.classList.toggle("off",dead);
-    el.classList.toggle("gbp",st==="locked");
-    el.classList.toggle("waste",st==="wasteban");
-    /* dulu kelas cincinnya dipasang tanpa .glow, jadi di Simulasi nggak pernah
-       kelihatan sama sekali — sekarang disamain sama tab Scrim */
-    const nc=G.counter[h.id]||0, nk=G.combo[h.id]||0;
-    const dim=laneDead(h.id,G.open);
-    el.classList.toggle("lanedone",dim&&!dead);
-    const lit=!!h.prio&&!dead&&!dim;
-    el.classList.toggle("glow",lit);
-    el.classList.toggle("gl-prio",lit);
-    el.title = st==="locked" ? h.name+" \u2014 udah dipake tim ini, nggak bisa dipick lagi"
-             : st==="wasteban" ? h.name+" \u2014 lawan udah kena GBP di hero ini, nggak perlu diban"
-             : st==="used" ? h.name+" \u2014 udah kepake di draft ini"
-             : h.name+(nc||nk?" ("+[nc?"counter "+nc+" pick lawan":"",nk?"combo sama "+nk+" pick sendiri":""].filter(Boolean).join(", ")+")":"");
-    const mk=el.querySelector(".marks"); if(mk){ mk.textContent="";
-      const add=(cls,txt)=>{ const s=document.createElement("i"); s.className="mk "+cls; s.textContent=txt; mk.appendChild(s); };
-      if(st==="locked") add("l","GBP");
-      else { if(h.prio&&!dim) add("p","★");
-             if(!dead&&nc) add("c",nc>1?"C"+nc:"C");
-             if(!dead&&nk) add("k",nk>1?"K"+nk:"K"); } }
-  });
-  $("simEmpty").hidden=shown>0;
-  syncHeads($("simGrid"),LANES.includes(simFilter));
-  markDeadLanes($("simGrid"),G.open,G.phase);
-  $("simCount").textContent=shown+" hero";
-}
-
-function simRender(){
-  if(!SIM) SIM=freshSim();
-  const i=simCursor();
-  if(document.activeElement!==$("simNameB")) $("simNameB").value=simName(simTeamOn("blue"));
-  if(document.activeElement!==$("simNameR")) $("simNameR").value=simName(simTeamOn("red"));
-
-  ["blue","red"].forEach(side=>{
-    const bEl=$(side==="blue"?"simBanB":"simBanR"), pEl=$(side==="blue"?"simPickB":"simPickR");
-    bEl.textContent=""; pEl.textContent="";
-    const mineInRoom=!room||simTeamOn(side)===room.team;
-    slotsFor(side,"ban").forEach(k=>{
-      const h=SIM.slots[k]?byId.get(SIM.slots[k]):null;
-      const el=document.createElement("button"); el.type="button";
-      el.className="ban"+(mineInRoom?" tap":"")+(h?" fill":"")+(k===i?" cur":"");
-      el.title=h?(mineInRoom?"Klik buat kosongin "+h.name:"Ban: "+h.name):"Slot ban";
-      if(h) el.appendChild(portrait(h));
-      el.onclick=()=>simClearSlot(k);
-      bEl.appendChild(el);
-    });
-    let filled=0;
-    slotsFor(side,"pick").forEach((k,n)=>{
-      const h=SIM.slots[k]?byId.get(SIM.slots[k]):null; if(h) filled++;
-      const el=document.createElement("button"); el.type="button";
-      el.className="slot"+(mineInRoom?" tap":"")+(h?"":" vacant")+(k===i?" live":"")+(k===simAt?" just":"");
-      el.title=h?(mineInRoom?"Klik buat kosongin "+h.name:h.name):"Slot pick";
-      const box=document.createElement("div"); box.className="box";
-      if(h){
-        box.appendChild(portrait(h));
-        if(h.dmg){ const t=document.createElement("span"); t.className="dt";
-          t.textContent=h.dmg==="magic"?"MAG":"FIS"; box.appendChild(t); }
-      }else{
-        const ph=document.createElement("div"); ph.className="ph";
-        const ix=document.createElement("span"); ix.className="idx"; ix.textContent=n+1;
-        ph.appendChild(ix); box.appendChild(ph);
-      }
-      el.appendChild(box);
-      const nm=document.createElement("span"); nm.className="nm";
-      nm.textContent=h?h.name:"—"; el.appendChild(nm);
-      el.onclick=()=>simClearSlot(k);
-      pEl.appendChild(el);
-    });
-    $(side==="blue"?"simCntB":"simCntR").textContent=filled+"/5";
-    const picks=simPicksOf(side).map(id=>byId.get(id)).filter(Boolean);
-    compInto($(side==="blue"?"simCmpB":"simCmpR"),
-      simName(simTeamOn(side))+" · "+(side==="blue"?"Biru":"Merah"), picks);
-  });
-  simAt=-1;
-
-  /* ringkasan game + GBP. Chip-nya bisa diklik: di HP, tooltip nggak kebuka. */
-  const gi=$("simGameInfo");
-  gi.textContent="";
-  const gl=document.createElement("b"); gl.textContent="Game "+SIM.game;
-  gi.appendChild(gl);
-  ["a","b"].forEach(t=>{
-    if(!SIM.gbp[t].length) return;
-    const w=document.createElement("button"); w.type="button";
-    w.className="gbpchip "+(simSideOf(t)==="blue"?"b":"r")+(simGbpOpen===t?" open":"");
-    w.textContent=simName(t)+" \u00b7 "+SIM.gbp[t].length+" kekunci";
-    w.onclick=()=>{ simGbpOpen=simGbpOpen===t?null:t; simRender(); };
-    gi.appendChild(w);
-  });
-  if(simGbpOpen&&SIM.gbp[simGbpOpen]&&SIM.gbp[simGbpOpen].length){
-    const box=document.createElement("div"); box.className="gbplist";
-    SIM.gbp[simGbpOpen].forEach(id=>{
-      const hh=byId.get(id)||{name:id,img:null};
-      const c=document.createElement("div"); c.className="gth"; c.title=hh.name;
-      c.appendChild(portrait(hh)); box.appendChild(c);
-    });
-    gi.appendChild(box);
-  }
-
-  const t=$("simTurn");
-  t.textContent=""; t.classList.remove("wait");
-  if(i<0){ t.className="simturn done";
-    t.textContent="Draft penuh — pencet “Game kelar” buat lanjut, atau klik slot buat ganti."; }
-  else{
-    const st=SEQ[i], side=sideOf(st.s);
-    t.className="simturn "+(side==="blue"?"b":"r");
-    const who=document.createElement("b"); who.textContent=simName(simTeamOn(side));
-    const what=document.createElement("span");
-    const n=SIM.slots.slice(0,i).filter((x,k)=>SEQ[k].p===st.p&&sideOf(SEQ[k].s)===side).length;
-    what.textContent=" · "+(st.p==="ban"?"Ban":"Pick")+" ke-"+(n+1);
-    t.append(who,what);
-    if(room){
-      const tag=document.createElement("em"); tag.className="turnme";
-      const mine=simTeamOn(side)===room.team;
-      tag.textContent=mine?" — giliran kamu":" — nunggu lawan";
-      t.appendChild(tag);
-      t.classList.toggle("wait",!mine);
-    }
-  }
-  $("simUndo").disabled=!SIM.past.length;
-  $("simRedo").disabled=!SIM.future.length;
-  const guest=!!room&&room.team!=="a";
-  $("simSwap").disabled=guest||SIM.slots.some(Boolean);
-  $("simNext").disabled=guest||(i>=0&&!SIM.slots.some(Boolean));
-  $("simClear").disabled=guest;
-  $("simReset").disabled=guest;
-  $("simGrid").classList.toggle("locked",!!room&&!roomMyTurn());
-  $("simNote").textContent=room?"Papan room kesimpen sementara":"Nggak disimpan";
-  simRenderGrid();
-}
 
 /* ---- wiring simulasi ---- */
-$("simGrid").onclick=e=>{ const b=e.target.closest(".hc"); if(b&&b.dataset.id){ simState(); simSet(b.dataset.id); } };
-$("simQ").oninput=e=>{ simQuery=e.target.value; simRenderGrid(); };
-$("simUndo").onclick=()=>{ simState(); simUndo(); };
-$("simRedo").onclick=()=>{ simState(); simRedo(); };
-$("simNext").onclick=simNextGame;
-$("simReset").onclick=simResetSeries;
-$("simSwap").onclick=()=>{
-  simState();
-  if(room&&room.team!=="a"){ toast("Yang bikin room yang atur sisi."); return; }
-  if(SIM.slots.some(Boolean)){ toast("Kosongin papannya dulu sebelum tukar sisi."); return; }
-  SIM.blueIs=SIM.blueIs==="a"?"b":"a";
-  simRender(); roomPush(); toast("Sisi ditukar.");
-};
-$("simClear").onclick=()=>{
-  simState();
-  if(room&&room.team!=="a"){ toast("Yang bikin room yang ngosongin papan."); return; }
-  if(!SIM.slots.some(Boolean)) return;
-  simPush(); SIM.slots=SEQ.map(()=>null); SIM.cursor=0; simRender(); roomPush();
-  toast("Papan dikosongin.");
-};
-["simNameB","simNameR"].forEach(id=>{
-  let t=null;
-  $(id).oninput=()=>{ clearTimeout(t); t=setTimeout(()=>{
-    simState();
-    simSetName(simTeamOn(id==="simNameB"?"blue":"red"),$(id).value.trim());
-    simRender(); roomPush();
-  },350); };
-});
-[["all","Semua"],["prio","★ Prioritas"],...LANES.map(l=>[l,LN[l]])].forEach(([v,t])=>{
-  const b=document.createElement("button"); b.className="pill sm"; b.dataset.v=v; b.textContent=t;
-  b.setAttribute("aria-pressed",String(v==="all"));
-  b.onclick=()=>{ simFilter=v;
-    [...$("simFilters").children].forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.v===v)));
-    simRenderGrid(); };
-  $("simFilters").appendChild(b);
-});
+
 
 /* ──────────────────────────────────────────────────────────────
    ROOM — adu draft berdua lewat satu dokumen bersama.
@@ -5339,194 +4155,23 @@ const ROOM_ME="w"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
    nge-cache build lama. Bentuk dokumen room-nya beda, dan akibatnya papan
    diem-diem nggak nyambung. Lebih baik ditolak terang-terangan. */
 let roomVerWarned=false;
-function roomSig(d){
-  return JSON.stringify([d.slots,d.blueIs,d.game,d.nameA,d.nameB,
-    (d.gbp&&d.gbp.a)||[],(d.gbp&&d.gbp.b)||[]]);
-}
 
-function roomCode(){ let s=""; for(let i=0;i<4;i++) s+=ROOM_ALPHA[Math.floor(Math.random()*ROOM_ALPHA.length)]; return s; }
-function roomPath(c){ return "sim/"+c; }
+
 /* Kehadiran tamu ditaruh di dokumen terpisah, bukan di dokumen papan.
    Dua-duanya nulis papan utuh-utuhan, jadi flag yang nebeng di situ pasti
    ketimpa sama sisi yang lagi jalan — dan nulis ulang buat negesin bikin
    nomor revisinya balapan sampai papannya nggak nyambung sama sekali. */
-function roomGuestPath(c){ return "sim/"+c+"-g"; }
-function roomDoc(){
-  return {code:room.code,slots:SIM.slots.slice(),
-    nameA:SIM.nameA,nameB:SIM.nameB,blueIs:SIM.blueIs,game:SIM.game,
-    gbp:{a:SIM.gbp.a.slice(),b:SIM.gbp.b.slice()},
-    ver:APP_VER,by:ROOM_ME,at:Date.now()};
-}
-function roomTurnSide(){ const i=simCursor(); return i<0?null:sideOf(SEQ[i].s); }
-function roomMyTurn(){ if(!room) return true; const s=roomTurnSide(); return s===null||simTeamOn(s)===room.team; }
+
 
 /* Toast gampang kelewat kalau lagi ngeliatin grid hero, jadi kabar masuknya
    lawan dikasih tiga jalan: bunyi, judul tab yang kedip, dan status menetap. */
-function roomAlert(msg){
-  toast(msg);
-  try{
-    const C=window.AudioContext||window.webkitAudioContext;
-    if(C){
-      const ctx=new C(), o=ctx.createOscillator(), g=ctx.createGain();
-      o.connect(g); g.connect(ctx.destination);
-      o.type="sine"; o.frequency.value=880;
-      g.gain.setValueAtTime(0.0001,ctx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.22,ctx.currentTime+0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+0.34);
-      o.start(); o.stop(ctx.currentTime+0.35);
-      setTimeout(()=>{ try{ ctx.close(); }catch(e){} },700);
-    }
-  }catch(e){}
-  try{
-    if(document.hidden){
-      const old=document.title; let n=0;
-      const t=setInterval(()=>{ document.title=(n++%2)?"\u25cf "+msg:old;
-        if(n>8||!document.hidden){ clearInterval(t); document.title=old; } },700);
-    }
-  }catch(e){}
-}
-function roomSetStatus(txt,bad){
-  const el=$("roomSync"); if(!el) return;
-  el.textContent=txt||""; el.classList.toggle("bad",!!bad);
-}
-function roomRender(){
-  const on=!!room;
-  $("roomOff").hidden=on; $("roomOn").hidden=!on;
-  if(!on) return;
-  $("roomCodeOut").textContent=room.code;
-  $("roomSide").textContent="Kamu "+(SIM?simName(room.team):room.team.toUpperCase());
-  $("roomSide").className="roomside "+(SIM&&simSideOf(room.team)==="blue"?"b":"r");
-  $("roomWho").textContent=room.guest?"Lawan tersambung":"Nunggu lawan masuk…";
-  $("roomWho").className="roomwho"+(room.guest?" on":"");
-}
-async function roomPush(){
-  if(!room||!SIM) return;
-  room.rev++;
-  try{
-    await store.doc(roomPath(room.code)).set(roomDoc());
-    roomSetStatus("tersinkron");
-  }catch(e){ roomSetStatus("gagal kirim — cek koneksi",true); }
-}
-function roomAdopt(data){
-  SIM.past.push(SIM.slots.slice()); if(SIM.past.length>80) SIM.past.shift();
-  SIM.future.length=0;
-  let s=arr(data.slots).slice(0,SEQ.length).map(x=>typeof x==="string"&&x?x:null);
-  while(s.length<SEQ.length) s.push(null);
-  SIM.slots=s;
-  SIM.nameA=str(data.nameA,"Tim A"); SIM.nameB=str(data.nameB,"Tim B");
-  SIM.blueIs=data.blueIs==="b"?"b":"a";
-  SIM.game=Number(data.game)||1;
-  const g=(data.gbp&&typeof data.gbp==="object")?data.gbp:{};
-  SIM.gbp={a:arr(g.a).filter(x=>typeof x==="string"),b:arr(g.b).filter(x=>typeof x==="string")};
-  SIM.cursor=simFirstEmpty();
-}
-async function roomPull(){
-  if(!room||roomBusy) return;
-  roomBusy=true;
-  try{
-    const d=await store.doc(roomPath(room.code)).get();
-    const data=mutable(d&&(d.data?d.data():d));
-    if(!data){ roomSetStatus("room udah ditutup",true); return; }
-    if(data.ver&&data.ver!==APP_VER){
-      roomSetStatus("versi aplikasi beda \u2014 suruh dia refresh",true);
-      if(!roomVerWarned){ roomVerWarned=true;
-        roomAlert("Versi aplikasi kalian beda \u2014 lagi dicek yang terbaru."); }
-      verCheck();
-      return;
-    }
-    const sig=roomSig(data);
-    if(data.by!==ROOM_ME&&sig!==room.sig){
-      room.sig=sig;
-      roomAdopt(data);
-      if(view==="sim") simRender();
-      roomSetStatus("tersinkron");
-    }
-  }catch(e){ roomSetStatus("nggak nyambung",true); }
-  finally{ roomBusy=false; }
-}
+
+
 /* host nanyain dokumen kehadiran sampai tamunya muncul, terus berhenti */
-async function roomWatchGuest(){
-  if(!room||room.team!=="a"||room.guest) return;
-  try{
-    const d=await store.doc(roomGuestPath(room.code)).get();
-    if(d){ room.guest=true; roomRender(); roomAlert("Lawan udah masuk room."); }
-  }catch(e){}
-}
-function roomTick(){
-  clearInterval(roomTimer); roomTimer=null;
-  if(!room) return;
-  roomTimer=setInterval(()=>{
-    if(view!=="sim") return;
-    roomPull();
-    roomWatchGuest();
-  },ROOM_POLL);
-}
-function roomStop(deleteDoc){
-  const c=room&&room.code;
-  clearInterval(roomTimer); roomTimer=null;
-  room=null;
-  if(deleteDoc&&c){
-    store.doc(roomPath(c)).delete().catch(()=>{});
-    store.doc(roomGuestPath(c)).delete().catch(()=>{});
-  }
-  roomRender(); simRender();
-}
+
 
 /* ---- wiring room ---- */
-function roomReady(){
-  if(storeKind!=="supabase"){
-    $("roomHint").textContent="Butuh sync Supabase — sekarang datanya cuma di browser ini.";
-    $("roomNew").disabled=true; $("roomJoin").disabled=true; $("roomCode").disabled=true;
-    return false;
-  }
-  return true;
-}
-$("roomNew").onclick=async()=>{
-  if(!roomReady()) return;
-  simState();
-  $("roomNew").disabled=true;
-  const c=roomCode();
-  room={code:c,team:"a",sig:"",guest:false};
-  SIM=freshSim();
-  await roomPush();
-  roomRender(); roomTick(); simRender();
-  $("roomNew").disabled=false;
-  toast("Room "+c+" dibikin. Kasih kodenya ke temen lo.");
-};
-$("roomJoin").onclick=async()=>{
-  if(!roomReady()) return;
-  const c=($("roomCode").value||"").trim().toUpperCase();
-  if(c.length<4){ toast("Kodenya 4 huruf."); return; }
-  simState();
-  $("roomJoin").disabled=true;
-  try{
-    const d=await store.doc(roomPath(c)).get();
-    const data=mutable(d&&(d.data?d.data():d));
-    if(!data){ toast("Room "+c+" nggak ketemu."); return; }
-    if(data.ver&&data.ver!==APP_VER){
-      toast("Versi aplikasi beda \u2014 lagi dimuat ulang ke yang terbaru.");
-      verCheck();
-      return;
-    }
-    room={code:c,team:"b",sig:roomSig(data),guest:true};
-    roomAdopt(data);
-    await store.doc(roomGuestPath(c)).set({at:Date.now()});   /* kabarin yang bikin */
-    roomRender(); roomTick(); simRender();
-    toast("Masuk room "+c+" sebagai "+simName("b")+".");
-  }catch(e){ toast("Gagal nyambung ke room."); }
-  finally{ $("roomJoin").disabled=false; }
-};
-$("roomCopy").onclick=()=>{
-  const c=room&&room.code; if(!c) return;
-  try{ navigator.clipboard.writeText(c); toast("Kode "+c+" disalin."); }
-  catch(e){ toast("Kodenya: "+c); }
-};
-$("roomLeave").onclick=()=>{
-  const host=room&&room.team==="a";
-  roomStop(host);
-  toast(host?"Room ditutup.":"Keluar dari room.");
-};
-$("roomCode").oninput=e=>{ e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,""); };
+
 
 /* ──────────────────────────────────────────────────────────────
    Kabar versi baru.
@@ -5632,233 +4277,18 @@ $("newVerNo").onclick=()=>{ $("newVer").hidden=true; };
    ────────────────────────────────────────────────────────────── */
 let scoutMin=4, scoutWr=60, scoutCache=null, scoutPick=null;
 
-function scoutLoad(){
-  try{
-    const a=parseInt(localStorage.getItem("hokdraft.scoutMin"),10);
-    const b=parseInt(localStorage.getItem("hokdraft.scoutWr"),10);
-    if(a>=1&&a<=20) scoutMin=a;
-    if(b>=50&&b<=95) scoutWr=b;
-  }catch(e){}
-  const mi=$("scoutMin"), wr=$("scoutWr");
-  if(mi) mi.value=scoutMin;
-  if(wr) wr.value=scoutWr;
-}
-function scoutSave(){
-  try{
-    localStorage.setItem("hokdraft.scoutMin",String(scoutMin));
-    localStorage.setItem("hokdraft.scoutWr",String(scoutWr));
-  }catch(e){}
-}
 
 /* Tim yang dipantau dipilih sekali dan nggak goyang sepanjang draft.
    Dulu ini diikat ke "lawan dari tim yang lagi jalan", jadi panelnya
    tukeran tiap langkah — padahal yang mau dipantau ya tim lawan yang itu
    terus. Default-nya tim yang catatannya paling banyak, karena itu yang
    paling ada isinya buat discouting. */
-function scoutTeamOf(k){
-  const id=S.link&&S.link[k];
-  return id?teams.find(x=>x.id===id):null;
-}
-function scoutKey(){
-  if(scoutPick&&scoutTeamOf(scoutPick)) return scoutPick;
-  const n=k=>{ const t=scoutTeamOf(k); if(!t) return -1;
-    return arr(t.history).reduce((a,h)=>a+gcount(h),0); };
-  const a=n("t1"), b=n("t2");
-  if(a<0&&b<0) return null;
-  return b>=a?"t2":"t1";
-}
-function scoutData(){
-  const key=scoutKey();
-  if(!key) return null;
-  const t=scoutTeamOf(key);
-  if(!t) return null;
-  const st=teamStats(t);
-  const G=st.games.w+st.games.l;
-  /* Lane yang udah keisi sama pick MEREKA game ini dicoret: nggak ada tim yang
-     ambil mid kedua atau jungler kedua, jadi andalan mereka di lane itu udah
-     nggak perlu diban. Makin jauh draft jalan, makin pendek daftarnya —
-     justru pas ban phase kedua, waktu daftarnya paling perlu pendek. */
-  const theirPicks=slotsFor(sideOfTeam(key),"pick").map(i=>S.draft.slots[i]).filter(Boolean);
-  const open=archive()?LANES.slice():openLanes(theirPicks);
-  if(!G) return {team:t,games:0,strong:[],weak:[],comfort:[],open};
 
-  const used=usedSet();
-  const theirGbp=new Set(arr(S.gbp&&S.gbp[key]));
-  const lo=100-scoutWr;
-  const strong=[], weak=[], comfort=[];
-  st.mine.forEach((e,id2)=>{
-    if(used.has(id2)||theirGbp.has(id2)) return;   /* percuma: udah kepake atau udah kekunci buat mereka */
-    if(!laneFree(id2,open)) return;                /* lane mereka di situ udah keisi */
-    const wr=pct(e.w,e.p);
-    if(e.p>=scoutMin&&wr>=scoutWr) strong.push([id2,e,wr]);
-    else if(e.p>=scoutMin&&wr<=lo) weak.push([id2,e,wr]);
-    if(e.p>=scoutMin&&e.p*2>=G) comfort.push([id2,e,wr]);
-  });
-  /* jumlah menang dulu, baru jumlah main, baru nama — biar 6-2 di atas 3-2 */
-  const byWins=(a,b)=>(b[1].w-a[1].w)||(b[1].p-a[1].p)||hName(a[0]).localeCompare(hName(b[0]));
-  const byLoss=(a,b)=>((b[1].p-b[1].w)-(a[1].p-a[1].w))||(b[1].p-a[1].p)||hName(a[0]).localeCompare(hName(b[0]));
-  const byPicks=(a,b)=>(b[1].p-a[1].p)||byWins(a,b);
-  strong.sort(byWins); weak.sort(byLoss); comfort.sort(byPicks);
-  return {team:t,games:G,strong,weak,comfort,open};
-}
-
-function scoutMaps(){
-  const s=scoutCache;
-  const strong={}, weak={};
-  if(s){
-    s.strong.forEach(([id,e,wr])=>{ strong[id]={p:e.p,w:e.w,wr}; });
-    s.weak.forEach(([id,e,wr])=>{ weak[id]={p:e.p,w:e.w,wr}; });
-  }
-  return {strong,weak};
-}
-
-function scoutRow(label,items,note,clickable){
-  const row=document.createElement("div"); row.className="sugrow";
-  const k=document.createElement("span"); k.className="k"; k.textContent=label;
-  row.appendChild(k);
-  if(!items.length){
-    const e=document.createElement("span"); e.className="sugempty"; e.textContent=note;
-    row.appendChild(e); return row;
-  }
-  const wrap=document.createElement("div"); wrap.className="sugs";
-  items.slice(0,10).forEach(([id,e,wr])=>{
-    const h=byId.get(id); if(!h) return;
-    const b=document.createElement(clickable?"button":"div");
-    if(clickable) b.type="button";
-    b.className="sugp"+(clickable?"":" flat");
-    b.title=h.name+" — "+e.p+" game, "+e.w+"–"+(e.p-e.w)+" ("+wr+"%)"
-      +(clickable?" · klik buat ban":"");
-    const box=document.createElement("div"); box.className="box2"; box.appendChild(portrait(h));
-    b.appendChild(box);
-    const n=document.createElement("span"); n.className="n wl2"; n.textContent=e.w+"–"+(e.p-e.w);
-    b.appendChild(n);
-    const nm=document.createElement("span"); nm.className="pn2"; nm.textContent=h.name;
-    b.appendChild(nm);
-    if(clickable) b.onclick=()=>pickHero(id);
-    wrap.appendChild(b);
-  });
-  row.appendChild(wrap);
-  return row;
-}
-
-function renderScout(){
-  const sect=$("scoutSect");
-  scoutCache=scoutData();
-  const s=scoutCache;
-  if(!s){ sect.hidden=true; return; }
-  sect.hidden=false;
-  const who=$("scoutWho"); who.textContent="";
-  /* dua tim kedaftar: kasih tombol biar bisa ganti yang dipantau */
-  const both=["t1","t2"].filter(k=>scoutTeamOf(k));
-  if(both.length>1){
-    const now=scoutKey();
-    both.forEach(k=>{
-      const t2=scoutTeamOf(k);
-      const b=document.createElement("button"); b.type="button"; b.className="scoutpick";
-      b.setAttribute("aria-pressed",String(k===now));
-      b.textContent=t2.name;
-      b.title="Pantau "+t2.name;
-      b.onclick=()=>{ scoutPick=k; renderScout(); renderGrid(); };
-      who.appendChild(b);
-    });
-  }else{
-    const n=document.createElement("span"); n.textContent=s.team.name; who.appendChild(n);
-  }
-  if(s.games){
-    const g=document.createElement("span"); g.className="scoutg";
-    g.textContent=s.games+" game kecatat"; who.appendChild(g);
-  }
-  /* biar kelihatan kenapa daftarnya memendek sendiri tiap mereka pick */
-  const op=arr(s.open);
-  if(op.length&&op.length<LANES.length){
-    const o=document.createElement("span"); o.className="scoutg lanesleft";
-    o.textContent="sisa lane: "+op.map(l=>LN[l]).join(", ");
-    o.title="Lane mereka yang udah keisi dicoret dari daftar di bawah";
-    who.appendChild(o);
-  }
-  const body=$("scoutBody"); body.textContent="";
-  if(!s.games){
-    const e=document.createElement("p"); e.className="sugempty";
-    e.textContent="Belum ada game "+s.team.name+" yang kecatat. Isi hasil scrim di tab Draft atau mode Arsip dulu.";
-    body.appendChild(e); return;
-  }
-  const d=S.draft;
-  const banning = d.started&&!d.done&&!S.over&&!archive()&&SEQ[d.step].p==="ban";
-  const full=!arr(s.open).length;
-  const tail=full?" Lima lane mereka udah keisi semua."
-       :(arr(s.open).length<LANES.length?" (lane mereka yang udah keisi nggak diitung)":"");
-  body.appendChild(scoutRow("Andalan mereka — kandidat ban",s.strong,
-    "Belum ada hero yang lolos ambang "+scoutMin+" game / "+scoutWr+"%."+tail,banning));
-  body.appendChild(scoutRow("Sering dipake",s.comfort,
-    "Belum ada hero yang muncul di separo game mereka."+tail,banning));
-  body.appendChild(scoutRow("Lemah — nggak usah diban",s.weak,
-    "Belum ada hero yang lolos ambang di sisi sebaliknya."+tail,false));
-}
-
-$("scoutMin").onchange=()=>{
-  const v=parseInt($("scoutMin").value,10);
-  scoutMin=(v>=1&&v<=20)?v:4; $("scoutMin").value=scoutMin;
-  scoutSave(); renderScout(); renderGrid();
-};
-$("scoutWr").onchange=()=>{
-  const v=parseInt($("scoutWr").value,10);
-  scoutWr=(v>=50&&v<=95)?v:60; $("scoutWr").value=scoutWr;
-  scoutSave(); renderScout(); renderGrid();
-};
 
 /* ---- wiring ---- */
-Object.keys(FORMATS).forEach(k=>{
-  const b=document.createElement("button"); b.dataset.v=k; b.textContent=k.toUpperCase();
-  b.onclick=()=>{ if(S.draft.started&&!S.draft.done){ toast("Selesaikan atau ulang game dulu."); return; }
-    S.format=k; queueSave(); renderDraft(); };
-  $("segFormat").appendChild(b);
-});
-$("segMode").onclick=e=>{
-  const b=e.target.closest("button"); if(!b) return;
-  if(S.mode===b.dataset.v) return;
-  if(S.draft.started&&!S.draft.done){ toast("Selesaikan atau ulang game dulu sebelum ganti mode."); return; }
-  S.mode=b.dataset.v;
-  S.draft=freshDraft(S.draft.blueTeam);
-  queueSave(); renderDraft();
-  toast(S.mode==="arsip"?"Mode arsip — pick aja, tanpa ban.":"Mode ban & pick.");
-};
-["pickB","pickR"].forEach(id=>{
-  $(id).onclick=e=>{ const s=e.target.closest("[data-slot]"); if(s) tapSlot(+s.dataset.slot); };
-});
-$("btnArchive").onclick=saveSeriesNow;
-$("btnSwap").onclick=swapSides;
-$("btnAuto").onclick=()=>{
-  S.autoSwap = S.autoSwap===false;
-  queueSave(); renderDraft();
-  toast(S.autoSwap?"Sisi bakal tukar sendiri tiap ganti game.":"Auto tukar mati — atur sisi sendiri pakai Tukar sisi.");
-};
 /* team names are editable in two places: the scoreboard (fixed team slots)
    and each board header (whichever team currently sits on that side) */
-function wireName(id,keyOf){
-  const el=$(id); let t=null;
-  /* typing only updates the label; the team is resolved once on commit */
-  el.oninput=()=>{ clearTimeout(t); t=setTimeout(()=>{
-    const key=keyOf(); if(!key) return;
-    const v=el.value.trim(); if(!v) return;
-    S.teams[key]=v; queueSave();
-    if(teams.some(x=>norm(x.name)===norm(v))) commit();
-  },350); };
-  const commit=()=>{
-    const key=keyOf(); if(!key) return;
-    const v=el.value.trim();
-    if(!v){ el.value=S.teams[key]; return; }
-    if(S.link&&S.link[key]){
-      const cur=teams.find(x=>x.id===S.link[key]);
-      if(cur&&norm(cur.name)===norm(v)) return;
-    }
-    linkTeamByName(key,v);
-  };
-  el.onblur=commit;
-  el.onchange=commit;
-  el.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); el.blur(); } };
-}
-wireName("name1",()=>"t1");
-wireName("name2",()=>"t2");
+
 /* ---- pemilih tim terdaftar ----
    Dropdown bawaan browser cuma nampilin pilihan yang cocok sama apa yang
    lagi diketik, jadi tim lain kelihatan kayak nggak ada. Ini daftar penuh
@@ -5869,148 +4299,12 @@ function closeTeamMenu(){ if(teamMenu){ teamMenu.remove(); teamMenu=null;
   document.removeEventListener("keydown",onTeamMenuKey,true); } }
 function onTeamMenuOut(e){ if(teamMenu&&!teamMenu.contains(e.target)) closeTeamMenu(); }
 function onTeamMenuKey(e){ if(e.key==="Escape") closeTeamMenu(); }
-function openTeamMenu(btn,slotKey,inputId){
-  const open=teamMenu&&teamMenu.dataset.for===inputId;
-  closeTeamMenu();
-  if(open) return;
-  const m=document.createElement("div"); m.className="teammenu"; m.dataset.for=inputId;
-  const other=slotKey==="t1"?"t2":"t1";
-  const taken=S.link&&S.link[other];
-  const list=teams.slice().sort((a,b)=>a.name.localeCompare(b.name));
-  if(!list.length){
-    const p=document.createElement("p"); p.className="none";
-    p.textContent="Belum ada tim terdaftar."; m.appendChild(p);
-  }
-  list.forEach(t=>{
-    const b=document.createElement("button"); b.type="button";
-    const av=document.createElement("span"); av.className="tm";
-    av.appendChild(portrait({name:t.name,img:t.logo}));
-    const n=document.createElement("span"); n.textContent=t.name;
-    b.append(av,n);
-    if(t.id===taken){ b.disabled=true; b.title="Lagi dipake di sisi satunya"; b.style.opacity=".4"; }
-    b.onclick=()=>{ closeTeamMenu(); linkTeamByName(slotKey,t.name); };
-    m.appendChild(b);
-  });
-  const sep=document.createElement("div"); sep.className="sep"; m.appendChild(sep);
-  const nb=document.createElement("button"); nb.type="button"; nb.className="new";
-  nb.textContent="+ Tulis nama tim baru";
-  nb.onclick=()=>{ closeTeamMenu(); const el=$(inputId); el.value=""; el.focus(); };
-  m.appendChild(nb);
 
-  document.body.appendChild(m);
-  const r=btn.getBoundingClientRect();
-  const w=m.offsetWidth, hgt=m.offsetHeight;
-  let left=Math.min(r.left,window.innerWidth-w-10);
-  let top=r.bottom+6;
-  if(top+hgt>window.innerHeight-10) top=Math.max(10,r.top-hgt-6);
-  m.style.left=Math.max(10,left)+"px"; m.style.top=top+"px";
-  teamMenu=m;
-  setTimeout(()=>{
-    document.addEventListener("mousedown",onTeamMenuOut,true);
-    document.addEventListener("keydown",onTeamMenuKey,true);
-  },0);
-}
-$("pickTeamB").onclick=()=>openTeamMenu($("pickTeamB"),teamOnSide("blue"),"hdB");
-$("pickTeamR").onclick=()=>openTeamMenu($("pickTeamR"),teamOnSide("red"),"hdR");
 window.addEventListener("resize",closeTeamMenu);
 
-wireName("hdB",()=>teamOnSide("blue"));
-wireName("hdR",()=>teamOnSide("red"));
-$("btnStart").onclick=startGame;
-$("btnUndo").onclick=undo;
-$("btnResetGame").onclick=resetGame;
-$("btnResetSeries").onclick=resetSeries;
-$("winq").onclick=e=>{ const b=e.target.closest("button[data-side]"); if(b) recordWinner(b.dataset.side); };
-$("q").oninput=e=>{ query=e.target.value; renderGrid(); };
-$("grid").onclick=e=>{
-  if(ddMoved){ ddMoved=false; return; }   /* baru aja diseret, bukan diklik */
-  const b=e.target.closest(".hc"); if(b) pickHero(b.dataset.id);
-};
 
-/* ══════════════════ SERET HERO KE SLOT ══════════════════
-   Klik tetap jalan apa adanya: alur yang dituntun itu masih cara tercepat
-   kalau lagi ngikutin urutan. Seret dipakai pas mau nentuin sendiri slotnya
-   — dan itu juga yang bikin salah taro bisa dibenerin tanpa reset game.
 
-   Tiga arah yang dilayani: galeri→slot, slot→slot (tuker), slot→luar
-   (kosongin). Tiganya pakai jalur yang sama. */
-let dd=null, ddMoved=false;
-function ddSlotAt(x,y){
-  const el=document.elementFromPoint(x,y);
-  const s=el&&el.closest?el.closest("[data-slot]"):null;
-  return s&&$("viewDraft").contains(s)?s:null;
-}
-function ddStart(e,src,from){
-  if(e.button!==undefined&&e.button!==0) return;
-  dd={from,src,id:src.dataset.id||null,slot:src.dataset.slot!=null?+src.dataset.slot:null,
-      x0:e.clientX,y0:e.clientY,live:false,ghost:null};
-  try{ src.setPointerCapture(e.pointerId); }catch(_){}
-}
-function ddMove(e){
-  if(!dd) return;
-  if(!dd.live){
-    if(Math.abs(e.clientX-dd.x0)+Math.abs(e.clientY-dd.y0)<6) return;
-    if(dd.from==="slot"&&dd.slot!=null&&!S.draft.slots[dd.slot]){ dd=null; return; }
-    dd.live=true;
-    const g=document.createElement("div"); g.className="ddghost";
-    const h=byId.get(dd.id||S.draft.slots[dd.slot]);
-    if(h) g.appendChild(portrait(h));
-    document.body.appendChild(g); dd.ghost=g;
-    dd.src.classList.add("dddrag");
-    document.body.classList.add("ddon");
-  }
-  e.preventDefault();
-  const z=uiScale()||1;
-  dd.ghost.style.left=(e.clientX/z-27)+"px";
-  dd.ghost.style.top=(e.clientY/z-27)+"px";
-  document.querySelectorAll("[data-slot].ddover").forEach(n=>n.classList.remove("ddover"));
-  const t=ddSlotAt(e.clientX,e.clientY);
-  if(t) t.classList.add("ddover");
-}
-function ddEnd(e){
-  if(!dd) return;
-  const d=dd; dd=null;
-  document.querySelectorAll("[data-slot].ddover").forEach(n=>n.classList.remove("ddover"));
-  document.body.classList.remove("ddon");
-  if(d.ghost) d.ghost.remove();
-  if(d.src) d.src.classList.remove("dddrag");
-  if(!d.live) return;                 /* nggak digeser: biarin jadi klik biasa */
-  ddMoved=true;
-  setTimeout(()=>{ ddMoved=false; },0);
-  const t=ddSlotAt(e.clientX,e.clientY);
-  if(d.from==="grid"){
-    if(t) dropHeroAt(d.id,+t.dataset.slot);
-  }else{
-    if(t) swapSlots(d.slot,+t.dataset.slot);
-    else{
-      /* pointer-nya lagi di-capture sama slot asal, jadi e.target NUNJUK KE
-         SLOT ITU, bukan ke yang ada di bawah kursor. Harus dicek lewat
-         elementFromPoint, kalau nggak "seret keluar" nggak pernah kebaca. */
-      const under=document.elementFromPoint(e.clientX,e.clientY);
-      if(under&&under.closest&&under.closest("#grid")) clearSlot(d.slot);
-    }
-  }
-}
-document.addEventListener("pointermove",ddMove,{passive:false});
-document.addEventListener("pointerup",ddEnd);
-document.addEventListener("pointercancel",e=>{ if(dd) ddEnd(e); });
-$("grid").addEventListener("pointerdown",e=>{
-  const b=e.target.closest(".hc"); if(!b||b.hidden) return;
-  if(b.classList.contains("off")||b.classList.contains("locked")) return;
-  ddStart(e,b,"grid");
-});
-["banB","banR","pickB","pickR"].forEach(id=>{
-  $(id).addEventListener("pointerdown",e=>{
-    const sl=e.target.closest("[data-slot]"); if(!sl) return;
-    ddStart(e,sl,"slot");
-  });
-});
 
-[["all","Semua"],["prio","★ Prioritas"],...LANES.map(l=>[l,LN[l]])].forEach(([v,t])=>{
-  const b=document.createElement("button"); b.dataset.v=v; b.textContent=t; b.setAttribute("aria-pressed",String(v==="all"));
-  b.onclick=()=>{ filter=v; [...$("filters").children].forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.v===v))); renderGrid(); };
-  $("filters").appendChild(b);
-});
 [["all","Semua"],["prio","★ Prioritas"],["gameta","↓ Gameta"],["noimg","Belum ada gambar"],["nodmg","Belum ada damage"],...LANES.map(l=>[l,LN[l]])].forEach(([v,t])=>{
   const b=document.createElement("button"); b.dataset.v=v; b.textContent=t; b.setAttribute("aria-pressed",String(v==="all"));
   b.onclick=()=>{ hFilter=v; [...$("hFilters").children].forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.v===v))); renderHeroList(); };
@@ -6019,13 +4313,6 @@ $("grid").addEventListener("pointerdown",e=>{
 $("hq").oninput=e=>{ hQuery=e.target.value; renderHeroList(); };
 
 const TILE={s:60,m:94,l:124};
-function setDensity(v,save){
-  const px=TILE[v]||TILE.m;
-  $("grid").style.setProperty("--tile",px+"px");
-  [...$("dens").children].forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===v)));
-  if(save!==false){ try{ localStorage.setItem("hokdraft.tile",v); }catch(e){} }
-}
-$("dens").onclick=e=>{ const b=e.target.closest("button"); if(b) setDensity(b.dataset.v); };
 $("btnAdd").onclick=addHero;
 $("btnBulk").onclick=()=>$("fileMany").click();
 $("btnExport").onclick=()=>{ $("btnExport").disabled=true; $("btnExport").textContent="Ngemas…";
@@ -6036,8 +4323,6 @@ $("fileZip").onchange=e=>{ const f=e.target.files[0]; e.target.value=""; if(!f) 
   importZip(f).finally(()=>{ $("btnImport").disabled=false; $("btnImport").textContent="Import backup"; }); };
 $("fileOne").onchange=e=>{ const f=e.target.files[0]; if(f&&uploadTarget) pickAndCrop(uploadTarget,f); uploadTarget=null; e.target.value=""; };
 $("fileMany").onchange=e=>{ if(e.target.files.length) bulkUpload(e.target.files); e.target.value=""; };
-$("tabDraft").onclick=()=>setView("draft");
-$("tabSim").onclick=()=>setView("sim");
 $("tabHero").onclick=()=>setView("hero");
 $("tabRel").onclick=()=>setView("rel");
 $("tabTier").onclick=()=>setView("tier");
@@ -6744,11 +5029,9 @@ $("btnTheme").onclick=()=>{
 };
 document.addEventListener("keydown",e=>{
   if(e.target.matches("input,select,textarea")) return;
-  /* di tab Papan, Ctrl+Z punya arti sendiri (undo papan) — jangan sampai
-     satu tekanan ngebatalin draft juga */
-  if((e.metaKey||e.ctrlKey)&&e.key==="z"&&view!=="board"){ e.preventDefault(); undo(); }
-  else if(e.key==="/"){ e.preventDefault();
-    const box=view==="hero"?$("hq"):view==="rel"?$("rq"):view==="board"?$("bq"):$("q");
+  if(e.key==="/"){ e.preventDefault();
+    const box=view==="hero"?$("hq"):view==="rel"?$("rq"):view==="tier"?$("tq")
+             :view==="board"?$("bq"):null;
     if(box) box.focus(); }
 });
 
@@ -6765,7 +5048,6 @@ try{ const t=localStorage.getItem("hokdraft.theme"); if(t) document.documentElem
 syncThemeLabel();
 initStore();
 { const b=$("storeBadge"); if(b){ b.textContent=storeNote; b.className="saved "+(storeKind==="supabase"?"":"warnstore"); } }
-try{ setDensity(localStorage.getItem("hokdraft.tile")||"m",false); }catch(e){ setDensity("m",false); }
 const cached=lsLoad();
 buildRoster(cached&&cached.ov);
 boards=arr(cached&&cached.boards).map(fixBoard).filter(Boolean);
@@ -6780,12 +5062,10 @@ if(!S.draft.blueTeam) S.draft.blueTeam="t1";
 if(S.mode!=="arsip") S.mode="bp";
 if(S.autoSwap===undefined) S.autoSwap=true;
 renderTeamList();
-renderDraft();
 if(cached&&cached.S&&!restored) setTimeout(()=>toast("Model tim diperbarui — seri direset sekali."),400);
 verStart();
-scoutLoad();
 const h0=location.hash.replace("#","");
-setView(["hero","rel","tier","board","team","sim"].includes(h0)?h0:"draft");
+setView(h0);
 
 (async()=>{
   try{

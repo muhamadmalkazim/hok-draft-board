@@ -1,0 +1,1120 @@
+/* reset that the artifact host used to provide */
+*{box-sizing:border-box}
+:root{--ui:0.67;color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+/* Semua ukuran di file ini ditulis pas zoom browser 100%, tapi tampilan yang
+   enak dipakainya di 67% — itu yang kepakai sehari-hari. Daripada ngubah
+   ratusan angka px satu-satu (dan bikin border 1px jadi 0.67px yang burem),
+   zoom-nya dipasang di sini. Efeknya persis sama kayak zoom browser.
+
+   Yang perlu diinget: getBoundingClientRect ikut kezoom (jadi hitungan
+   relPos dan canvas tetap bener apa adanya), TAPI elemen position:fixed
+   yang diatur dari clientX harus dibagi uiScale() dulu — satuan px di
+   dalam konteks yang kezoom itu lebih kecil. */
+body{margin:0;font:14px/1.5 system-ui,sans-serif;zoom:var(--ui,0.67)}
+img{max-width:100%}
+[hidden]{display:none!important}
+
+
+/* Layout: tabbed shell — Draft (board + gallery) and Hero (editable roster list).
+   Surfaces separate by tone + soft lift, never by outline. */
+:root{
+  --paper:#e7e5dc;
+  --panel:#f5f3ec;
+  --raised:#fbfaf6;
+  --track:#eceadf;
+  --sunk:#dedbd0;
+  --ink:#1f2a24;
+  --ink-mid:#5d665f;
+  --ink-dim:#8c938b;
+  --hair:rgba(255,255,255,.8);
+  --gloss:inset 0 2px 0 rgba(255,255,255,.9);
+  --lift:0 30px 70px rgba(60,70,55,.14);
+  --lift-sm:0 10px 26px rgba(60,70,55,.10);
+  --lift-lg:0 16px 40px rgba(60,70,55,.20);
+  --blue:#2f6090;
+  --blue-deep:#1d4572;
+  --blue-tint:#dde6f0;
+  --red:#b4524a;
+  --red-deep:#8e3a34;
+  --red-tint:#f4e1da;
+  --lock:#8a6a1f;
+  --lock-tint:#efe6cd;
+  --prio:#d79a16;
+  --prio-tint:#fbeec6;
+  --prio-glow:rgba(255,206,92,.55);
+  --scout:#8a4fbf;
+  --scout-glow:rgba(168,110,230,.55);
+  --ctr:#d6433a;
+  --ctr-glow:rgba(255,106,96,.5);
+  --cmb:#2f7fd0;
+  --cmb-glow:rgba(96,172,255,.5);
+  --ok:#4a7a5c;
+  --ok-tint:#dde9e0;
+  --font:"Plus Jakarta Sans","Segoe UI",system-ui,-apple-system,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#151816;
+    --panel:#20241f;
+    --raised:#282d26;
+    --track:#2b3129;
+    --sunk:#191d18;
+    --ink:#e9eae2;
+    --ink-mid:#a0a89f;
+    --ink-dim:#79817a;
+    --hair:rgba(255,255,255,.07);
+    --gloss:inset 0 1px 0 rgba(255,255,255,.08);
+    --lift:0 30px 70px rgba(0,0,0,.5);
+    --lift-sm:0 10px 26px rgba(0,0,0,.4);
+    --lift-lg:0 16px 40px rgba(0,0,0,.6);
+    --blue:#6ea3dc;
+    --blue-deep:#9cc2ec;
+    --blue-tint:#1e3047;
+    --red:#dd837a;
+    --red-deep:#eda49c;
+    --red-tint:#3d2420;
+    --lock:#d6ae5c;
+    --lock-tint:#352c16;
+    --prio:#ffc94d;
+    --prio-tint:#3a2e12;
+    --prio-glow:rgba(255,201,77,.55);
+    --scout:#c08ae8;
+    --scout-glow:rgba(192,138,232,.55);
+    --ctr:#ff7a70;
+    --ctr-glow:rgba(255,122,112,.5);
+    --cmb:#5fb0ff;
+    --cmb-glow:rgba(95,176,255,.5);
+    --ok:#7fb795;
+    --ok-tint:#1f2e25;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#151816;
+  --panel:#20241f;
+  --raised:#282d26;
+  --track:#2b3129;
+  --sunk:#191d18;
+  --ink:#e9eae2;
+  --ink-mid:#a0a89f;
+  --ink-dim:#79817a;
+  --hair:rgba(255,255,255,.07);
+  --gloss:inset 0 1px 0 rgba(255,255,255,.08);
+  --lift:0 30px 70px rgba(0,0,0,.5);
+  --lift-sm:0 10px 26px rgba(0,0,0,.4);
+  --lift-lg:0 16px 40px rgba(0,0,0,.6);
+  --blue:#6ea3dc;
+  --blue-deep:#9cc2ec;
+  --blue-tint:#1e3047;
+  --red:#dd837a;
+  --red-deep:#eda49c;
+  --red-tint:#3d2420;
+  --lock:#d6ae5c;
+  --lock-tint:#352c16;
+  --prio:#ffc94d;
+  --prio-tint:#3a2e12;
+  --prio-glow:rgba(255,201,77,.55);
+  --scout:#c08ae8;
+  --scout-glow:rgba(192,138,232,.55);
+  --ctr:#ff7a70;
+  --ctr-glow:rgba(255,122,112,.5);
+  --cmb:#5fb0ff;
+  --cmb-glow:rgba(95,176,255,.5);
+  --ok:#7fb795;
+  --ok-tint:#1f2e25;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+button{font-family:inherit;font-size:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,select{font-family:inherit;font-size:14px;color:var(--ink);background:var(--raised);border:0;box-shadow:var(--gloss);border-radius:999px;padding:11px 18px;width:100%}
+input::placeholder{color:var(--ink-dim)}
+:focus-visible{outline:2.5px solid var(--ink);outline-offset:3px;border-radius:999px}
+html,body{height:100%}
+.wrap{height:100%;display:flex;flex-direction:column;gap:14px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:18px 18px;max-width:2100px;margin:0 auto}
+.view{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:14px}
+.view.scroll{overflow-y:auto;overflow-x:hidden;padding-right:4px;scrollbar-width:thin}
+.view.scroll > .card{flex:0 0 auto}
+
+/* two panes: draft on the left, the whole roster on the right */
+.panes{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:14px}
+.pane{min-width:0;min-height:0;display:flex;flex-direction:column;gap:14px}
+.pane.left{overflow-y:auto;overflow-x:hidden;padding-right:4px;scrollbar-width:thin}
+.pane.right{overflow:hidden}
+@media (max-width:1100px){
+  html,body{height:auto}
+  .wrap{height:auto;padding-block:18px 56px}
+  .view{min-height:0}
+  .panes{grid-template-columns:1fr;min-height:0}
+  .pane.left{overflow:visible;padding-right:0}
+  .pane.right{overflow:visible}
+  .grid{max-height:60vh}
+}
+.lbl{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);font-weight:700}
+.num{font-variant-numeric:tabular-nums}
+.card{background:var(--panel);border-radius:26px;box-shadow:var(--lift-sm),var(--gloss);border:.8px solid var(--hair);padding:18px 20px}
+.card.flex{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+
+/* ---- masthead + tabs ---- */
+.mast{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-inline:6px}
+.mast h1{font-size:30px}
+.mast p{margin:3px 0 0;font-size:14.5px;color:var(--ink-mid)}
+.mast .sp{flex:1 1 auto;min-width:0}
+.tabs{display:flex;background:var(--track);border-radius:999px;padding:4px;gap:3px}
+.tabs button{border-radius:999px;padding:10px 22px;font-size:14px;font-weight:700;color:var(--ink-mid);transition:background .16s,color .16s}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--panel)}
+.pill{border-radius:999px;padding:9px 17px;font-size:13px;font-weight:600;color:var(--ink);background:var(--raised);box-shadow:var(--lift-sm),var(--gloss);transition:transform .1s,box-shadow .16s,background .16s,color .16s}
+.pill:hover{transform:translateY(-1px);box-shadow:var(--lift-lg),var(--gloss)}
+.pill:active{transform:translateY(0)}
+.pill.on{background:var(--ink);color:var(--panel);box-shadow:var(--lift-sm)}
+.pill[disabled]{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none}
+
+/* ---- control bar ---- */
+.bar{display:flex;flex-direction:column;gap:14px}
+.barrow{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap}
+.fld{display:flex;flex-direction:column;gap:7px}
+.seg{display:flex;background:var(--track);border-radius:999px;padding:4px;gap:3px}
+.seg button{border-radius:999px;padding:8px 15px;font-size:13px;font-weight:600;color:var(--ink-mid);transition:background .16s,color .16s}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+.seg button.b[aria-pressed="true"]{background:var(--blue);color:#fff}
+.seg button.r[aria-pressed="true"]{background:var(--red);color:#fff}
+.start{border-radius:999px;padding:13px 30px;font-size:14.5px;font-weight:700;background:var(--ink);color:var(--panel);box-shadow:var(--lift-sm);transition:transform .1s}
+.start:hover{transform:translateY(-1px)}
+.start.muted{background:var(--track);color:var(--ink-mid);box-shadow:none}
+
+.nowbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;align-items:center;gap:12px;
+  background:var(--ink);color:var(--panel);border-radius:999px;padding:11px 14px 11px 20px;box-shadow:var(--lift-lg)}
+.nowbar .dot{width:11px;height:11px;border-radius:50%;flex:0 0 auto}
+.nowbar .dot.b{background:#6ea3dc} .nowbar .dot.r{background:#dd837a}
+.nowbar strong{font-weight:700;font-size:15px}
+.nowbar .what{font-size:14px;opacity:.78}
+.nowbar .ct{margin-left:auto;font-size:13px;opacity:.7;font-variant-numeric:tabular-nums}
+.nowbar button{border-radius:999px;padding:7px 15px;font-size:12.5px;font-weight:600;
+  background:rgba(255,255,255,.15);color:inherit;transition:background .16s}
+.nowbar button:hover{background:rgba(255,255,255,.28)}
+@media (max-width:520px){.nowbar .what{display:none}}
+
+.scoreboard{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;
+  background:var(--track);border-radius:20px;padding:13px 18px}
+.sc{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.sc .v{font-size:34px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.sc.onblue .v{color:var(--blue)} .sc.onred .v{color:var(--red)}
+.tname{font-size:13.5px;font-weight:700;text-align:center;background:var(--panel);box-shadow:none;
+  padding:9px 14px;border-radius:999px;width:100%;max-width:230px;transition:background .16s,box-shadow .16s;cursor:text}
+.tname:hover{background:var(--sunk)}
+.tname:focus{background:var(--raised);box-shadow:0 0 0 2px var(--ink)}
+.nmhint{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--ink-dim);text-align:center}
+.sidechip{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;
+  padding:3px 10px;border-radius:999px;background:var(--track);color:var(--ink-dim)}
+.sidechip.b{background:var(--blue-tint);color:var(--blue-deep)}
+.sidechip.r{background:var(--red-tint);color:var(--red-deep)}
+.gamebox{text-align:center;display:flex;flex-direction:column;gap:7px;align-items:center;min-width:110px}
+.gamebox .g{font-size:12.5px;font-weight:700;color:var(--ink-mid)}
+.pips{display:flex;gap:5px;justify-content:center}
+.pip{width:18px;height:18px;border-radius:7px;background:var(--sunk);color:var(--ink-dim);
+  font-size:10.5px;font-weight:800;display:grid;place-items:center;line-height:1}
+.pip.won{background:var(--ink);color:var(--panel)}
+
+.sideset{display:flex;align-items:center;gap:9px}
+.sideset .who2{font-size:13px;font-weight:700;color:var(--ink-mid);white-space:nowrap}
+.sideset .who2 b{color:var(--blue-deep)}
+.swap{border-radius:999px;padding:8px 14px;font-size:12.5px;font-weight:700;background:var(--track);color:var(--ink-mid);transition:background .16s,color .16s;white-space:nowrap}
+.swap:hover{background:var(--ink);color:var(--panel)}
+.swap.auto[aria-pressed="true"]{background:var(--ok-tint);color:var(--ok)}
+.swap.auto[aria-pressed="true"]::before{content:"\2713 ";font-weight:800}
+.swap.auto[aria-pressed="false"]{opacity:.65}
+.swap.auto:hover{background:var(--ink);color:var(--panel);opacity:1}
+
+.hist{display:flex;flex-direction:column;gap:7px;margin-top:4px}
+.hrec{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;
+  background:var(--track);border-radius:16px;padding:10px 15px;font-size:13.5px}
+.hrec .gno{font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;color:var(--ink-dim)}
+.hrec .win{font-weight:700}
+.hrec .as{font-size:12px;color:var(--ink-mid)}
+
+/* ---- board ---- */
+/* dua panel harus setinggi yang paling tinggi; header sisi biru lebih
+   panjang jadi kalau nggak di-stretch kartunya kelihatan nggak rata */
+.board{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch}
+@media (max-width:620px){.board{grid-template-columns:1fr}}
+.team{padding:16px 18px 18px;min-width:0}
+/* Dulu header ini satu baris yang boleh wrap, dan karena "BIRU · FIRST PICK"
+   lebih panjang dari "MERAH", sisi biru doang yang turun baris — slot
+   draft-nya ikut melorot sebelah. Sekarang dua baris buat dua-duanya:
+   nama di atas, chip sisi dan hitungan di bawah. Strukturnya sama persis
+   di kiri dan kanan, jadi nggak mungkin miring, dan nama tim nggak perlu
+   dipotong biar muat. */
+.team .hd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 9px;
+  align-items:center;margin-bottom:14px}
+.team .hd h2{font-size:17px;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hdname{font-size:17px;font-weight:800;letter-spacing:-.02em;background:transparent;box-shadow:none;
+  padding:5px 11px;border-radius:12px;width:100%;min-width:0;max-width:100%;
+  text-overflow:ellipsis;transition:background .16s,box-shadow .16s;cursor:text}
+.hdname:hover{background:var(--track)}
+.hdname:focus{background:var(--raised);box-shadow:0 0 0 2px currentColor}
+.team.b .hdname{color:var(--blue-deep)} .team.r .hdname{color:var(--red-deep)}
+.team.b .hd h2{color:var(--blue-deep)} .team.r .hd h2{color:var(--red-deep)}
+.team .hd .fp{grid-column:1;justify-self:start;white-space:nowrap;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;padding:5px 11px;border-radius:999px;color:var(--ink-mid);background:var(--track)}
+.team .hd .cnt{grid-column:2;white-space:nowrap;font-size:13px;color:var(--ink-dim);font-variant-numeric:tabular-nums;font-weight:600}
+.banrow{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.bans{display:flex;gap:6px}
+.ban{width:36px;height:36px;border-radius:12px;background:var(--sunk);position:relative;overflow:hidden;flex:0 0 auto}
+.ban.fill .ph{filter:grayscale(1) contrast(.85);opacity:.55}
+.ban.fill::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,transparent 43%,var(--red) 44%,var(--red) 56%,transparent 57%)}
+.ban.cur{box-shadow:0 0 0 3px var(--ink)}
+.picks{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.slot{min-width:0;display:flex;flex-direction:column;gap:6px;padding:0;background:none;text-align:inherit}
+.slot.tap{cursor:pointer}
+.slot.tap:hover .box{box-shadow:0 0 0 2px var(--ink-dim),var(--lift-sm)}
+.slot .box{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:var(--sunk);box-shadow:var(--lift-sm);transition:box-shadow .18s,transform .14s}
+.slot .ph{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
+.slot .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.slot .mono{font-size:22px;font-weight:800;color:#fff;letter-spacing:-.03em;text-shadow:0 1px 4px rgba(0,0,0,.35)}
+.slot .dt{position:absolute;top:7px;right:7px;font-size:9px;font-weight:800;letter-spacing:.07em;padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.94);color:#1f2a24}
+.slot .nm{font-size:12px;font-weight:600;line-height:1.25;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-inline:2px}
+.slot.vacant .box{background:var(--track);box-shadow:none}
+.slot.vacant .idx{font-size:26px;font-weight:700;color:var(--ink-dim);opacity:.35}
+.slot.vacant .nm{color:var(--ink-dim);font-weight:500}
+.team.b .slot.live .box{box-shadow:0 0 0 3.5px var(--blue),var(--lift-sm)}
+.team.r .slot.live .box{box-shadow:0 0 0 3.5px var(--red),var(--lift-sm)}
+.slot.just .box{animation:pop .32s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes pop{from{transform:scale(.88);opacity:.2}to{transform:scale(1);opacity:1}}
+
+/* ---- status strip ---- */
+.spine{padding:11px 16px 12px;display:flex;flex-direction:column;gap:10px}
+.spinerow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.spinerow .sp{flex:1 1 auto}
+.spinerow .acts{display:flex;gap:7px;flex-wrap:wrap}
+.turn{border-radius:999px;padding:6px 14px;display:flex;align-items:center;gap:10px;flex:0 1 auto;min-width:0}
+.turn .who{font-size:14px;font-weight:800;line-height:1.2;letter-spacing:-.01em;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.turn .act{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;opacity:.85;
+  background:rgba(255,255,255,.18);padding:5px 12px;border-radius:999px}
+.turn.idle .act{background:var(--sunk)}
+.turn .step{font-size:12px;font-weight:700;opacity:.75;font-variant-numeric:tabular-nums;white-space:nowrap}
+.turn.b{background:var(--blue);color:#fff} .turn.r{background:var(--red);color:#fff}
+.turn.idle{background:var(--track);color:var(--ink-mid)}
+.turn.idle .who{font-size:13.5px}
+.tk{flex:1;height:7px;border-radius:999px;background:var(--sunk);transition:background .22s}
+.tk.b{background:var(--blue)} .tk.r{background:var(--red)}
+.tk.now{background:var(--ink);animation:breathe 1.6s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:1}50%{opacity:.4}}
+.hint{font-size:12px;color:var(--ink-dim);line-height:1.45;margin:0}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.winq{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  background:var(--track);border-radius:16px;padding:12px 16px}
+.wbtns{display:flex;gap:8px;flex:1 1 auto;min-width:0}
+.wbtns button{flex:1;border-radius:999px;padding:11px 10px;font-size:13.5px;font-weight:700;background:var(--raised);box-shadow:var(--lift-sm),var(--gloss);transition:background .16s,color .16s,transform .1s;
+  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wbtns button.b{color:var(--blue-deep)} .wbtns button.r{color:var(--red-deep)}
+.wbtns button:hover{transform:translateY(-1px)}
+.wbtns button.b:hover{background:var(--blue);color:#fff}
+.wbtns button.r:hover{background:var(--red);color:#fff}
+
+/* ---- comparison ---- */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:34px}
+@media (max-width:760px){.compare{grid-template-columns:1fr;gap:26px}}
+.cmp h3{font-size:12px;letter-spacing:.13em;text-transform:uppercase;font-weight:700;margin-bottom:14px}
+.cmp.b h3{color:var(--blue-deep)} .cmp.r h3{color:var(--red-deep)}
+.lanes{display:flex;gap:7px;margin-bottom:16px}
+.ln{flex:1;text-align:center;font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:700;padding:9px 2px;border-radius:999px;background:var(--track);color:var(--ink-dim);transition:background .22s,color .22s}
+.ln.on{background:var(--ok-tint);color:var(--ok)}
+.dmg{display:flex;height:11px;border-radius:999px;overflow:hidden;background:var(--track);margin-bottom:12px}
+.dmg i{display:block;transition:width .32s}
+.dmg i.p{background:var(--blue)} .dmg i.m{background:var(--lock)} .dmg i.u{background:var(--sunk)}
+.dmgkey{display:flex;gap:16px;font-size:13px;color:var(--ink-mid);flex-wrap:wrap}
+.dmgkey b{font-weight:700;color:var(--ink)}
+.flags{display:flex;flex-direction:column;gap:7px;margin-top:14px}
+.flag{font-size:13px;color:var(--lock);display:flex;gap:9px;line-height:1.45;align-items:flex-start}
+.flag::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--lock);flex:0 0 auto;margin-top:7px}
+
+/* ---- draft gallery: square tiles, name over the art so the whole roster fits ---- */
+.galbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;flex:0 0 auto}
+.galbar .search{flex:1 1 180px;min-width:0}
+.galbar input[type=search]{padding:9px 16px}
+.galcount{font-size:12.5px;color:var(--ink-dim);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pills{display:flex;gap:5px;flex-wrap:wrap}
+.pills button{border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:600;color:var(--ink-mid);background:var(--track);transition:background .16s,color .16s}
+.pills button:hover{color:var(--ink)}
+.pills button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+/* Kolom 1fr bikin lebar kartu nggak pasti waktu browser ngitung tinggi baris,
+   jadi aspect-ratio nggak kebawa dan barisnya kolaps ke tinggi teks kosong —
+   kartunya numpuk. Kolom dan baris dipatok ke --tile biar dua-duanya pasti;
+   sisa ruang dibagi ke jarak antar kolom, bukan ke ukuran kartunya. */
+.grid{--tile:94px;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:2px;
+  overflow-y:auto;padding:2px 4px 6px;scrollbar-width:thin}
+.gtiles{display:grid;
+  grid-template-columns:repeat(auto-fill,var(--tile));
+  grid-auto-rows:var(--tile);
+  justify-content:space-between;
+  gap:clamp(5px,calc(var(--tile)*.085),10px);align-content:start}
+.gsec{display:flex;flex-direction:column;gap:7px;margin-bottom:12px}
+.gsec:last-child{margin-bottom:0}
+/* judul lane: tipis, nggak nyuri perhatian dari heronya */
+.ghead{margin:0 2px;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;
+  font-weight:800;color:var(--ink-dim);opacity:.7}
+.dens{display:flex;background:var(--track);border-radius:999px;padding:3px;gap:2px}
+.dens button{border-radius:999px;width:28px;height:26px;font-size:11.5px;font-weight:800;color:var(--ink-dim);transition:background .16s,color .16s}
+.dens button:hover{color:var(--ink)}
+.dens button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+/* Semua ukuran di dalam kartu diturunin dari --tile, jadi pas ukuran kartunya
+   dikecilin tulisan sama badge-nya ikut mengecil — bukan tetep gede dan nutupin
+   gambarnya. clamp() nahan biar nggak ada yang mengecil sampe nggak kebaca. */
+.hc{position:relative;aspect-ratio:1/1;border-radius:calc(var(--tile,94px)*.17);overflow:hidden;background:var(--sunk);
+  box-shadow:var(--lift-sm);transition:transform .12s,box-shadow .16s;padding:0}
+
+.hc .ph{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
+.hc .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.hc .mono{font-size:calc(var(--tile,94px)*.28);font-weight:800;color:#fff;letter-spacing:-.03em;text-shadow:0 1px 4px rgba(0,0,0,.35)}
+.hc .cn{position:absolute;left:0;right:0;bottom:0;
+  padding:calc(var(--tile,94px)*.19) 4px calc(var(--tile,94px)*.065);
+  font-size:clamp(8px,calc(var(--tile,94px)*.122),13px);font-weight:700;
+  line-height:1.15;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8);
+  background:linear-gradient(to top,rgba(0,0,0,.86),rgba(0,0,0,.52) 55%,transparent);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+/* Cuma dua cincin yang tersisa, dua-duanya nandain kondisi yang nggak berubah-ubah
+   tiap langkah: kuning = prioritas kita, ungu = andalan lawan. Counter sama combo
+   berubah tiap kali ada yang kepick, jadi dia cukup badge huruf di pojok —
+   kalau dikasih cincin juga, galerinya jadi diskotik. */
+.hc.glow{box-shadow:0 0 0 2.5px var(--ring),0 0 14px var(--sheenc),var(--lift-sm)}
+.hc.gl-prio{--ring:var(--prio);--sheenc:var(--prio-glow)}
+.hc .marks{position:absolute;top:clamp(3px,calc(var(--tile,94px)*.042),6px);right:clamp(3px,calc(var(--tile,94px)*.042),6px);
+  z-index:3;display:flex;flex-direction:column;gap:calc(var(--tile,94px)*.032);align-items:flex-end}
+.mk{min-width:clamp(13px,calc(var(--tile,94px)*.19),22px);height:clamp(13px,calc(var(--tile,94px)*.19),22px);
+  padding:0 clamp(3px,calc(var(--tile,94px)*.053),7px);border-radius:999px;
+  font-size:clamp(7.5px,calc(var(--tile,94px)*.106),12px);font-weight:800;
+  display:grid;place-items:center;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.mk.p{background:var(--prio);color:#2a1f05}
+.mk.c{background:var(--ctr);color:#fff}
+.mk.k{background:var(--cmb);color:#fff}
+.hc.glow.off,.hc.glow.locked,.hc.glow.waste{box-shadow:var(--lift-sm)}
+.hc:hover:not(.off):not(.locked){transform:translateY(-2px);box-shadow:var(--lift-lg)}
+.hc.glow:hover:not(.off):not(.locked){box-shadow:0 0 0 2.5px var(--ring),0 0 20px var(--sheenc),var(--lift-lg)}
+
+.legend{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:11px;
+  background:var(--track);border-radius:999px;padding:8px 16px;font-size:11.5px;font-weight:700;color:var(--ink-mid)}
+.legend i{display:inline-flex;align-items:center;gap:6px;font-style:normal;white-space:nowrap}
+/* p sama s digambar bunder karena itu emang cincin di kartunya;
+   c sama k digambar badge huruf karena di kartunya juga badge huruf. */
+.legend i::before{content:"";width:11px;height:11px;border-radius:50%;flex:0 0 auto}
+.legend i.p::before{background:var(--prio);box-shadow:0 0 7px var(--prio-glow)}
+.legend i.s::before{background:var(--scout);box-shadow:0 0 7px var(--scout-glow)}
+.legend i.c::before,.legend i.k::before{width:auto;min-width:15px;height:15px;padding:0 4px;
+  border-radius:999px;color:#fff;font-size:9.5px;font-weight:800;display:grid;place-items:center;
+  line-height:1;box-shadow:none}
+.legend i.c::before{content:"C";background:var(--ctr)}
+.legend i.k::before{content:"K";background:var(--cmb)}
+/* Lane yang udah keisi: diredupin, cincin sama bintangnya dimatiin, tapi tetep
+   bisa diklik — kadang ada alesan buat ban hero flex di lane yang udah keisi.
+   Kehover balik terang lagi biar nggak nebak-nebak itu hero apa. */
+.hc.lanedone:not(.off):not(.locked){opacity:.4}
+.hc.lanedone:not(.off):not(.locked):hover{opacity:1}
+.gsec.lanedone .ghead{opacity:.3}
+.ghead .gdone{font-weight:700;letter-spacing:.1em}
+.hc.off{opacity:.26;cursor:not-allowed}
+.hc.off .ph::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,transparent 45%,#fff 46%,#fff 54%,transparent 55%);opacity:.5}
+/* a ban the opponent is already locked out of: dimmed and labelled, still clickable */
+.hc.waste .ph{opacity:.4;filter:grayscale(.9)}
+.hc.waste .cn{color:var(--ink-dim)}
+.hc.waste::after{content:"SIA-SIA";position:absolute;top:4px;left:4px;font-size:7.5px;font-weight:800;
+  letter-spacing:.08em;background:var(--ink-dim);color:var(--panel);padding:2px 6px;border-radius:999px;z-index:2}
+.hc.waste.prio{box-shadow:var(--lift-sm)}
+.hc.waste.prio::before{display:none}
+.hc.locked{cursor:not-allowed}
+.hc.locked .ph{opacity:.4;filter:grayscale(.85)}
+.hc.locked .cn{color:var(--lock);background:linear-gradient(to top,rgba(0,0,0,.88),transparent)}
+.hc.locked::after{content:"GBP";position:absolute;top:4px;left:4px;font-size:8px;font-weight:800;letter-spacing:.08em;background:var(--lock);color:#fff;padding:2px 6px;border-radius:999px;z-index:2}
+.gridempty{grid-column:1/-1;padding:44px 10px;text-align:center;color:var(--ink-dim);font-size:14px}
+
+/* ---- hero tab ---- */
+.hhead{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.hhead h2{font-size:22px}
+.hhead p{margin:4px 0 0;font-size:14px;color:var(--ink-mid)}
+.hhead .sp{flex:1 1 auto;min-width:0}
+.hhead .acts2{display:flex;gap:9px;flex-wrap:wrap}
+.meters{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:22px}
+@media (max-width:620px){.meters{grid-template-columns:1fr;gap:14px}}
+.meter{background:var(--track);border-radius:20px;padding:16px 18px}
+.meter .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px}
+.meter .top b{font-size:13px;font-weight:700}
+.meter .top span{font-size:13px;color:var(--ink-mid);font-variant-numeric:tabular-nums;font-weight:600}
+.meter .track2{height:9px;border-radius:999px;background:var(--sunk);overflow:hidden}
+.meter .track2 i{display:block;height:100%;background:var(--ok);transition:width .35s}
+.hbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.hbar .search{flex:1 1 220px;min-width:0}
+.hlist{display:flex;flex-direction:column;gap:8px;max-height:62vh;overflow-y:auto;padding:3px 3px 10px}
+.hstar{border-radius:50%;width:34px;height:34px;display:grid;place-items:center;font-size:15px;line-height:1;
+  color:var(--ink-dim);background:var(--panel);transition:background .14s,color .14s,box-shadow .14s}
+.hmeta{border-radius:50%;width:34px;height:34px;display:grid;place-items:center;font-size:15px;line-height:1;
+  color:var(--ink-dim);background:var(--panel);transition:background .14s,color .14s,box-shadow .14s}
+.hstar:hover{color:var(--prio)}
+.hstar[aria-pressed="true"]{background:var(--prio);color:#2a1f05;box-shadow:0 0 12px var(--prio-glow)}
+.hrow{display:grid;grid-template-columns:56px minmax(140px,1.4fr) auto 134px 34px 40px;gap:12px;align-items:center;
+  background:var(--raised);border-radius:20px;padding:10px 14px 10px 10px;box-shadow:var(--gloss);transition:box-shadow .16s}
+.hrow:hover{box-shadow:var(--lift-sm),var(--gloss)}
+.hrow.drop{box-shadow:0 0 0 2.5px var(--blue),var(--lift-sm)}
+@media (max-width:860px){
+  .hrow{grid-template-columns:56px 1fr 34px 40px;grid-template-areas:"thumb name star del" "thumb lanes lanes lanes" "thumb dmg dmg dmg";row-gap:9px}
+  .hrow .hthumb{grid-area:thumb;align-self:start}
+  .hrow .hname{grid-area:name} .hrow .hlanes{grid-area:lanes} .hrow .hdmg{grid-area:dmg}
+  .hrow .hstar{grid-area:star} .hrow .hdel{grid-area:del}
+}
+.hthumb{width:56px;height:56px;border-radius:16px;overflow:hidden;position:relative;background:var(--sunk);flex:0 0 auto;padding:0;box-shadow:var(--lift-sm)}
+.hthumb .ph{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
+.hthumb .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.hthumb .mono{font-size:19px;font-weight:800;color:#fff;letter-spacing:-.03em;text-shadow:0 1px 4px rgba(0,0,0,.35)}
+.hthumb::after{content:"";position:absolute;inset:0;background:var(--ink);opacity:0;transition:opacity .16s}
+.hthumb:hover::after{opacity:.35}
+.hthumb .cam{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transition:opacity .16s;z-index:2;
+  color:#fff;font-size:10.5px;font-weight:700;letter-spacing:.05em}
+.hthumb:hover .cam{opacity:1}
+.hname{border-radius:12px;padding:9px 13px;font-weight:600;background:var(--panel);box-shadow:none}
+.hlanes{display:flex;gap:5px;flex-wrap:wrap}
+.hlanes button{border-radius:999px;padding:6px 11px;font-size:11.5px;font-weight:700;letter-spacing:.03em;
+  background:var(--panel);color:var(--ink-dim);transition:background .14s,color .14s}
+.hlanes button:hover{color:var(--ink)}
+.hlanes button[aria-pressed="true"]{background:var(--ok-tint);color:var(--ok)}
+.hdmg{border-radius:12px;padding:9px 12px;font-size:13px;font-weight:600;background:var(--panel);box-shadow:none;appearance:none}
+.hdmg.unset{color:var(--ink-dim)}
+.hdel{border-radius:50%;width:34px;height:34px;display:grid;place-items:center;font-size:17px;line-height:1;
+  color:var(--ink-dim);background:var(--panel);transition:background .14s,color .14s}
+.hdel:hover{background:var(--red);color:#fff}
+.hdel.ghost{visibility:hidden}
+.hempty{padding:44px 10px;text-align:center;color:var(--ink-dim);font-size:14px}
+.nag{background:var(--lock-tint);color:var(--lock);border-radius:18px;padding:14px 18px;font-size:13.5px;line-height:1.5;margin-bottom:20px}
+
+/* ---- gbp ---- */
+.gbp > h3{font-size:12px;letter-spacing:.13em;text-transform:uppercase;font-weight:700;color:var(--ink-mid);margin-bottom:8px}
+.gbp .note{font-size:13.5px;color:var(--ink-mid);line-height:1.55;max-width:66ch;margin:0}
+.gbpcols{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:20px}
+@media (max-width:620px){.gbpcols{grid-template-columns:1fr;gap:18px}}
+/* ---- per-game draft replay ---- */
+.gpv{display:flex;flex-direction:column;margin-top:10px}
+.grow{display:grid;grid-template-columns:46px minmax(0,1fr) minmax(0,1fr) 92px;gap:12px;
+  align-items:center;padding:6px 2px;border-top:1px solid var(--sunk)}
+.grow.ghead{border-top:0;padding-bottom:3px}
+.grow.ghead .gtn,.grow.ghead .gw{font-size:9px;letter-spacing:.12em;text-transform:uppercase;
+  font-weight:800;color:var(--ink-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grow .gno{display:flex;align-items:baseline;gap:5px;min-width:0}
+.grow .gno b{font-size:11px;font-weight:800;color:var(--ink-mid)}
+.grow .gno i{font-size:8.5px;font-style:normal;color:var(--ink-dim);letter-spacing:.06em;text-transform:uppercase}
+.gpick{display:flex;align-items:center;gap:4px;min-width:0;flex-wrap:wrap}
+.gpick .gth{width:30px;height:30px;border-radius:9px}
+.sidedot{width:4px;height:22px;border-radius:999px;flex:0 0 auto;margin-right:3px}
+.sidedot.b{background:var(--blue)} .sidedot.r{background:var(--red)}
+.grow .gw{font-size:11.5px;font-weight:700;text-align:right;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.grow .gw.t1{color:var(--blue-deep)} .grow .gw.t2{color:var(--red-deep)}
+.gnone{font-size:11px;color:var(--ink-dim);font-style:italic;padding-top:7px}
+.gthumbs{display:flex;gap:5px;flex-wrap:wrap}
+.gth{width:30px;height:30px;border-radius:10px;overflow:hidden;position:relative;background:var(--sunk);flex:0 0 auto}
+.gth .ph{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
+.gth .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.gth .mono{font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.gth.ban .ph{filter:grayscale(1) contrast(.85);opacity:.5}
+.gth.ban::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(135deg,transparent 42%,var(--red) 43%,var(--red) 57%,transparent 58%)}
+
+/* ---- crop dialog ---- */
+.modal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(20,24,20,.62);
+  padding:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));backdrop-filter:blur(3px)}
+.sheet{background:var(--panel);border-radius:30px;box-shadow:var(--lift),var(--gloss);border:.8px solid var(--hair);
+  padding:24px 26px 22px;width:min(420px,100%);display:flex;flex-direction:column;gap:14px;max-height:92vh;overflow:auto}
+.sheet h3{font-size:19px}
+.sheet .note{margin:0;font-size:13px;color:var(--ink-mid);line-height:1.5}
+.cropbox{position:relative;width:100%;aspect-ratio:1/1;border-radius:20px;overflow:hidden;background:var(--sunk);
+  touch-action:none;cursor:grab}
+.cropbox:active{cursor:grabbing}
+.cropbox canvas{display:block;width:100%;height:100%}
+.cropbox .ring{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55);border-radius:20px}
+.cropbox .ring::before,.cropbox .ring::after{content:"";position:absolute;background:rgba(255,255,255,.28)}
+.cropbox .ring::before{left:33.33%;right:33.33%;top:0;bottom:0;border-left:1px solid rgba(255,255,255,.28);border-right:1px solid rgba(255,255,255,.28);background:none}
+.cropbox .ring::after{top:33.33%;bottom:33.33%;left:0;right:0;border-top:1px solid rgba(255,255,255,.28);border-bottom:1px solid rgba(255,255,255,.28);background:none}
+.zoomrow{display:flex;align-items:center;gap:12px}
+.zoomrow .lbl{flex:0 0 auto}
+input[type=range]{-webkit-appearance:none;appearance:none;background:var(--track);height:7px;border-radius:999px;padding:0;box-shadow:none;flex:1;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--ink);box-shadow:var(--lift-sm);cursor:grab}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--ink);cursor:grab}
+.sheet .foot{display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap}
+
+/* ---- relations page ---- */
+.pill.sm{padding:6px 13px;font-size:12px}
+.note.sm{font-size:11.5px;margin-top:8px}
+.subj{display:flex;align-items:center;gap:14px;background:var(--track);border-radius:20px;padding:12px 16px;margin-bottom:16px}
+.subj .sav{width:58px;height:58px;border-radius:16px;overflow:hidden;position:relative;background:var(--sunk);flex:0 0 auto}
+.subj .sav .ph{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
+.subj .sav .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.subj .sav .mono{font-size:20px;font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.subj .meta2{min-width:0;display:flex;flex-direction:column;gap:3px}
+.subj .meta2 b{font-size:17px;font-weight:800;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.subj .meta2 span{font-size:12.5px;color:var(--ink-mid)}
+.subj .chg{margin-left:auto;flex:0 0 auto}
+.subj.empty{color:var(--ink-mid);font-size:13.5px;justify-content:center;padding:22px 16px;text-align:center}
+.relbox{background:var(--track);border-radius:20px;padding:14px 16px 16px;margin-bottom:12px}
+.relhd{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+.relhd .lbl{flex:1 1 auto}
+.chips2{display:flex;gap:8px;flex-wrap:wrap}
+.rchip{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;background:var(--panel);
+  border-radius:999px;padding:4px 6px 4px 4px;font-weight:700;max-width:100%;box-shadow:var(--gloss)}
+.rchip .cav{width:28px;height:28px;border-radius:50%;overflow:hidden;flex:0 0 auto;position:relative;background:var(--sunk)}
+.rchip .cav .ph{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
+.rchip .cav .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.rchip .cav .mono{font-size:10px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.rchip .nm2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rchip .x{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:14px;line-height:1;
+  color:var(--ink-dim);flex:0 0 auto;transition:background .14s,color .14s}
+.rchip .x:hover{background:var(--red);color:#fff}
+.rchip.ro{padding-right:13px}
+.chips2 .none{color:var(--ink-dim);font-size:12.5px;font-style:italic}
+.saved{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;white-space:nowrap;
+  color:var(--ok);background:var(--ok-tint);padding:7px 14px;border-radius:999px;flex:0 0 auto}
+.saved.flash{animation:savedpulse .45s ease-out}
+@keyframes savedpulse{0%{transform:scale(1)}38%{transform:scale(1.07)}100%{transform:scale(1)}}
+.armnote{font-size:12.5px;font-weight:600;color:var(--ink-mid);margin:0 0 11px;
+  background:var(--track);border-radius:999px;padding:8px 16px}
+.armnote.on{background:var(--prio-tint);color:var(--prio)}
+.hc.inlist{box-shadow:0 0 0 2.5px var(--ok),var(--lift-sm)}
+.hc.inlist::after{content:"\2713";position:absolute;top:4px;right:4px;z-index:2;width:18px;height:18px;border-radius:50%;
+  background:var(--ok);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;line-height:1}
+.hc.subjnow{opacity:.35;cursor:not-allowed}
+
+/* ---- save state banner ---- */
+.savebar{display:flex;align-items:center;gap:12px;padding:13px 18px;flex-wrap:wrap}
+.savebar .sdot{width:10px;height:10px;border-radius:50%;flex:0 0 auto;background:var(--lock)}
+.savebar.done .sdot{background:var(--ok)}
+.savebar .stxt{font-size:13px;font-weight:600;color:var(--ink-mid);min-width:0;flex:1 1 auto;line-height:1.45}
+.savebar.done .stxt{color:var(--ok)}
+.savebar .stxt b{color:var(--ink);font-weight:700}
+.savebar.done .stxt b{color:var(--ok)}
+
+/* ---- draft suggestions ---- */
+.sug{padding:12px 16px 13px}
+.sughd{display:flex;align-items:baseline;gap:10px;margin-bottom:9px;flex-wrap:wrap}
+.sughd h3{font-size:12px;letter-spacing:.13em;text-transform:uppercase;font-weight:800;color:var(--ink-mid)}
+.sugnote{font-size:12px;color:var(--ink-dim)}
+/* dua baris ketumpuk kebanyakan makan tinggi; dijejerin selama muat */
+#sugBody{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 20px}
+.sugrow{min-width:0}
+.sugrow .k{display:block;font-size:9px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:var(--ink-dim);margin-bottom:5px}
+.sugs{display:flex;gap:7px;flex-wrap:wrap}
+.sugp{width:46px;display:flex;flex-direction:column;gap:4px;position:relative;padding:0;background:none;transition:transform .12s}
+.sugp:hover{transform:translateY(-2px)}
+.sugp .box2{position:relative;width:46px;height:46px;border-radius:12px;overflow:hidden;background:var(--sunk);box-shadow:var(--lift-sm)}
+.sugp .box2 .ph{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
+.sugp .box2 .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.sugp .box2 .mono{font-size:17px;font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.sugp .n{position:absolute;top:-4px;right:-4px;z-index:2;min-width:18px;height:18px;padding:0 5px;border-radius:999px;
+  background:var(--ink);color:var(--panel);font-size:10.5px;font-weight:800;display:grid;place-items:center;line-height:1}
+.sugp .pn2{font-size:9px;font-weight:700;line-height:1.1;color:var(--ink-mid);text-align:center;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sugempty{font-size:12.5px;color:var(--ink-dim);font-style:italic}
+
+/* ---- board ---- */
+.panes.wide{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}
+.btools{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.swatches{display:flex;gap:5px;background:var(--track);border-radius:999px;padding:4px}
+.sw{width:26px;height:26px;border-radius:50%;border:2.5px solid transparent;transition:transform .12s}
+.sw:hover{transform:scale(1.1)}
+.sw[aria-pressed="true"]{border-color:var(--ink);transform:scale(1.08)}
+.widths{display:flex;gap:3px;background:var(--track);border-radius:999px;padding:4px}
+.widths button{width:30px;height:26px;border-radius:999px;display:grid;place-items:center;transition:background .14s}
+.widths button[aria-pressed="true"]{background:var(--ink)}
+.widths button i{display:block;background:var(--ink-mid);border-radius:999px}
+.widths button[aria-pressed="true"] i{background:var(--panel)}
+/* Bingkainya WAJIB persis serasio mapnya: gambarnya object-fit:fill supaya
+   titik 0..1 di papan jatuh tepat di titik yang sama di map. Begitu rasio
+   bingkainya meleset, mapnya ketarik dan posisi token jadi bohong.
+
+   Makanya yang dibatasi lebarnya, bukan tingginya. max-height bikin tinggi
+   kepotong sementara lebarnya tetap 100% — rasionya langsung rusak. Dengan
+   max-width, paling parah papannya mengecil, tapi rasionya nggak pernah
+   berubah.
+
+   Pembagian /var(--ui) itu bukan hiasan: 100vh nggak ikut kezoom. Di dalam
+   body yang dizoom 0.67, 100vh cuma kebaca 67% dari tinggi layar beneran,
+   dan jatah tingginya jadi kurang sepertiga. */
+.boardwrap{--bmax:calc(100vh / var(--ui,0.67) - 362px);
+  position:relative;width:100%;aspect-ratio:var(--bar,1.55);
+  max-width:calc(var(--bmax) * var(--bar,1.55));
+  margin:0 auto;border-radius:20px;overflow:hidden;
+  background:var(--sunk);box-shadow:var(--lift-sm);touch-action:none;user-select:none}
+.boardbg{position:absolute;inset:0;pointer-events:none}
+.boardbg img{width:100%;height:100%;object-fit:fill;display:block}
+.bhint{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;gap:7px;
+  align-items:center;justify-content:center;pointer-events:none;text-align:center;padding:20px}
+.bhint b{font-size:16px;font-weight:800;color:#e9eae2}
+.bhint span{font-size:13px;color:#9ba69e;max-width:34ch;line-height:1.5}
+.boardcv{position:absolute;inset:0;width:100%;height:100%;z-index:4}
+.boardcv.pen{cursor:crosshair} .boardcv.erase{cursor:cell} .boardcv.move{cursor:default;pointer-events:none}
+/* --k itu pengali ukuran yang kesimpen per token; 1 = ukuran asal, jadi
+   papan yang udah ada nggak berubah */
+.tok{position:absolute;width:calc(46px * var(--k,1));height:calc(46px * var(--k,1));
+  transform:translate(-50%,-50%);border-radius:50%;overflow:visible;
+  cursor:grab;z-index:6;padding:0;background:var(--sunk);touch-action:none}
+.tok .ph{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;border-radius:50%}
+.tok .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.tok .mono{font-size:calc(16px * var(--k,1));font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.tok.b{box-shadow:0 0 0 3px #4d92d9,0 3px 10px rgba(0,0,0,.55)}
+.tok.r{box-shadow:0 0 0 3px #e0645c,0 3px 10px rgba(0,0,0,.55)}
+.tok.n{box-shadow:0 0 0 3px #f0ead8,0 3px 10px rgba(0,0,0,.55)}
+.tok.drag{cursor:grabbing;z-index:9;transform:translate(-50%,-50%) scale(1.08)}
+/* token yang lagi dipilih: cincin putus-putus plus gagang di pojok kanan
+   bawah. Gagangnya ukurannya tetap biar masih kepegang waktu tokennya
+   dikecilin sampe mentok. */
+.tok.sel{z-index:10;outline:2px dashed var(--ink);outline-offset:4px}
+.tokgrip{position:absolute;right:-9px;bottom:-9px;width:18px;height:18px;border-radius:50%;
+  background:var(--ink);box-shadow:0 0 0 2px var(--panel),0 2px 6px rgba(0,0,0,.5);
+  cursor:nwse-resize;touch-action:none;z-index:11}
+.tokgrip::after{content:"";position:absolute;inset:4px;border-right:2px solid var(--panel);
+  border-bottom:2px solid var(--panel);border-radius:0 0 3px 0}
+.toksize{display:inline-flex;align-items:center;gap:4px;background:var(--track);
+  border-radius:999px;padding:3px 4px 3px 11px}
+.toksize .tsn{font-size:11.5px;font-weight:700;color:var(--ink-mid);max-width:110px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toksize button{width:26px;height:26px;border-radius:50%;font-size:15px;font-weight:800;
+  color:var(--ink);background:var(--panel);line-height:1}
+.toksize button:hover:not(:disabled){background:var(--ink);color:var(--panel)}
+.toksize button:disabled{opacity:.35;cursor:not-allowed}
+.toksize .tsv{font-size:11.5px;font-weight:800;min-width:38px;text-align:center;
+  font-variant-numeric:tabular-nums;color:var(--ink)}
+.toksize .tsr{width:auto;padding:0 10px;font-size:11px;font-weight:700;border-radius:999px}
+.boardnote{font-size:12.5px;color:var(--ink-mid);margin:11px 0 0;line-height:1.5}
+.bsel{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.bsel select{width:auto;min-width:150px;padding:9px 14px;appearance:none}
+.tsides{display:flex;background:var(--track);border-radius:999px;padding:4px;gap:3px}
+.tsides button{border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:700;color:var(--ink-mid);transition:background .14s,color .14s}
+.tsides button[aria-pressed="true"]{color:#fff}
+.tsides button.b[aria-pressed="true"]{background:#4d92d9}
+.tsides button.r[aria-pressed="true"]{background:#e0645c}
+.tsides button.n[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+
+/* ---- teams: lapis 1 (kartu) ---- */
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(282px,1fr));gap:13px}
+.tcard{background:var(--track);border-radius:22px;padding:16px 18px 18px;display:flex;flex-direction:column;gap:13px}
+.tcard.link{display:grid;grid-template-columns:58px minmax(0,1fr) 14px;align-items:center;gap:14px;
+  padding:15px 16px;text-align:left;transition:background .15s,transform .1s,box-shadow .16s}
+.tcard.link:hover{background:var(--sunk);transform:translateY(-1px);box-shadow:var(--lift-sm)}
+.tcard.link:active{transform:translateY(0)}
+.tcard.link .chev{color:var(--ink-dim);font-size:19px;line-height:1;justify-self:end}
+.tcmid{min-width:0;display:flex;flex-direction:column;gap:3px}
+.tcn{font-size:15.5px;font-weight:800;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tmeta{font-size:11.5px;color:var(--ink-mid);font-variant-numeric:tabular-nums;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tmeta.dim{color:var(--ink-dim);font-size:11px}
+.formstrip{display:flex;gap:3px;margin-top:4px}
+.formstrip i{width:13px;height:5px;border-radius:999px;background:var(--sunk)}
+.formstrip i.w{background:var(--ok)}
+.formstrip i.l{background:var(--red)}
+.tcard.link:hover .formstrip i{background:var(--track)}
+.tcard.link:hover .formstrip i.w{background:var(--ok)}
+.tcard.link:hover .formstrip i.l{background:var(--red)}
+
+/* ---- teams: logo & nama ---- */
+.tlogo{width:54px;height:54px;border-radius:16px;overflow:hidden;position:relative;background:var(--sunk);
+  flex:0 0 auto;padding:0;box-shadow:var(--lift-sm);display:block}
+.tlogo.lg{width:74px;height:74px;border-radius:20px}
+.tlogo .ph{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
+.tlogo .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.tlogo .mono{font-size:18px;font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.tlogo.lg .mono{font-size:25px}
+.tlogo::after{content:"";position:absolute;inset:0;background:var(--ink);opacity:0;transition:opacity .16s}
+.tlogo:hover::after{opacity:.35}
+.tlogo.static::after{display:none}
+.tlogo .cam{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transition:opacity .16s;z-index:2;
+  color:#fff;font-size:10px;font-weight:800;letter-spacing:.05em}
+.tlogo:hover .cam{opacity:1}
+.tcname{font-size:15px;font-weight:800;background:var(--panel);box-shadow:none;border-radius:12px;padding:9px 13px}
+.tcname.big{font-size:22px;letter-spacing:-.025em;background:transparent;padding:4px 6px;margin-left:-6px;
+  border-radius:10px;transition:background .14s}
+.tcname.big:hover,.tcname.big:focus{background:var(--track)}
+
+/* ---- teams: lapis 2 (rincian) ---- */
+/* Melebar, bukan manjang: kotak angka nempel di sebelah kepala, sisanya
+   dua kolom. Tiap bagian yang berdiri sendiri-sendiri satu baris penuh
+   bikin halaman ini kebanyakan gulir buat isi yang sedikit. */
+.dback{margin-bottom:14px}
+.dtop{display:grid;grid-template-columns:minmax(240px,1fr) auto;gap:16px 22px;
+  align-items:center;margin-bottom:20px}
+.dhrow{display:flex;align-items:center;gap:14px;min-width:0}
+.dhname{min-width:0;display:flex;flex-direction:column;gap:3px}
+.dhsub{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--ink-mid);
+  font-variant-numeric:tabular-nums;padding-left:6px}
+.dhsub .dim{color:var(--ink-dim)}
+
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.tile{background:var(--track);border-radius:14px;padding:10px 11px;display:flex;flex-direction:column;
+  justify-content:center;gap:1px;aspect-ratio:1/1;min-width:86px;border-left:3px solid transparent}
+.tile.blue{border-left-color:var(--blue)}
+.tile.red{border-left-color:var(--red)}
+.tile .tlk{font-size:8.5px;letter-spacing:.11em;text-transform:uppercase;font-weight:800;color:var(--ink-dim);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .tnum{font-size:23px;font-weight:800;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile .tsub{font-size:9.5px;line-height:1.35;color:var(--ink-mid);font-variant-numeric:tabular-nums}
+
+/* Dua kolom tetap bikin lubang: yang kiri abis duluan, yang kanan masih
+   panjang. Kolom koran ngalirin bagian berikutnya ke ruang kosong itu
+   sendiri, dan jumlah kolomnya nyesuain lebar layar. */
+.dcols{columns:330px 3;column-gap:28px}
+.dcols>.dsec{break-inside:avoid;-webkit-column-break-inside:avoid;display:block;width:100%}
+
+.dsec{padding-top:16px;margin-top:16px;border-top:1px solid var(--sunk)}
+/* di kolom koran, garis atas tiap bagian jadi pemisah antar bagian;
+   yang pertama di tiap kolom nggak perlu garis, tapi CSS nggak tau mana
+   yang jatuh di pucuk kolom — jadi semua dikasih jarak yang sama */
+.dcols>.dsec:first-child{border-top:0;padding-top:0;margin-top:0}
+.dsec.full{border-top:1px solid var(--sunk);margin-top:20px;padding-top:18px}
+.dsh{display:flex;align-items:baseline;gap:10px}
+.dsh b{font-size:13.5px;font-weight:800;letter-spacing:-.01em}
+.dsn{font-size:11px;color:var(--ink-dim);line-height:1.5;margin-top:4px;max-width:60ch}
+.dsa{margin-top:9px}
+
+.lanechips{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}
+.lanechips .pill{display:flex;align-items:baseline;gap:6px}
+.lanechips .pill em{font-style:normal;font-size:10.5px;color:var(--ink-dim);font-weight:600}
+.lanechips .pill[aria-pressed="true"]{background:var(--ink);color:var(--panel);box-shadow:var(--lift-sm)}
+.lanechips .pill[aria-pressed="true"] em{color:var(--panel);opacity:.65}
+
+/* satu baris statistik hero: thumb · nama · jumlah · W–L · bar */
+/* kolom kanan lebar; tanpa batas ini angkanya kelempar jauh dari namanya */
+.hsl{display:flex;flex-direction:column;gap:2px;margin-top:10px}
+.hsr{display:grid;grid-template-columns:28px minmax(0,1fr) 38px 44px 104px;gap:10px;align-items:center;
+  padding:3px 7px;border-radius:9px;transition:background .13s}
+.hsr:hover{background:var(--track)}
+.hsr.foe{grid-template-columns:minmax(0,1fr) 58px 44px 104px}
+.hsr .gth{width:28px;height:28px;border-radius:9px}
+.hsn{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hsc{font-size:11.5px;color:var(--ink-mid);font-variant-numeric:tabular-nums;text-align:right}
+.hswl{font-size:11.5px;color:var(--ink-dim);font-variant-numeric:tabular-nums;text-align:right}
+.wrb{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:8px;align-items:center}
+.wrt{height:5px;border-radius:999px;background:var(--sunk);overflow:hidden;display:block}
+.wrt i{display:block;height:100%;border-radius:999px;background:var(--ink-dim)}
+.wrt i.good{background:var(--ok)}
+.wrt i.bad{background:var(--red)}
+.wrn{font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.wrn.thin{font-weight:500;color:var(--ink-dim)}
+
+
+
+/* ---- teams: bagian yang dipake dua lapis ---- */
+.plist{display:flex;flex-direction:column;gap:6px}
+.dsec .plist{max-width:560px}
+/* riwayat seri selebar kartu: 18 potret per game butuh ruang */
+.dsec.full .plist{max-width:none}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 100px 30px;gap:7px;align-items:center}
+.prow input,.prow select{background:var(--track);box-shadow:none;border-radius:10px;padding:7px 11px;font-size:12.5px}
+.prow select{appearance:none}
+.px{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:15px;line-height:1;
+  color:var(--ink-dim);background:var(--track);transition:background .14s,color .14s}
+.px:hover{background:var(--red);color:#fff}
+.tfoot{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:20px;padding-top:16px;border-top:1px solid var(--sunk)}
+.tfoot .sp{flex:1 1 auto}
+.hitem{display:flex;flex-direction:column;gap:5px}
+/* Baris ringkas: kolomnya dipatok, jadi teksnya nggak pernah turun baris
+   walau ada tombol hapus di sebelahnya. */
+.hrow{display:flex;align-items:center;gap:6px}
+.srow{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:58px minmax(0,1fr) auto 14px;
+  gap:9px;align-items:center;background:var(--track);border-radius:11px;padding:7px 12px;
+  font-size:12.5px;text-align:left;transition:background .14s}
+.srow:hover{background:var(--sunk)}
+.srow b{font-size:11.5px}
+.srow b.wn{color:var(--ok)} .srow b.ls{color:var(--red)}
+.srow .st{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow .d{color:var(--ink-dim);font-size:11.5px;white-space:nowrap}
+.srow .chev{color:var(--ink-dim);font-size:15px;line-height:1;transition:transform .16s}
+.srow.open .chev{transform:rotate(90deg)}
+.hdel{flex:0 0 auto;width:26px;height:26px;font-size:14px}
+.hdel.armed{background:var(--red);color:#fff}
+
+/* Isi seri: satu game satu baris — label, lalu kita, lalu lawan. */
+.hbody{display:flex;flex-direction:column;gap:4px;padding:3px 0 8px}
+.hgh2,.hg{display:grid;grid-template-columns:118px minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center}
+.hgh2{font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;
+  color:var(--ink-dim);padding:0 2px 2px}
+.hg{background:var(--track);border-radius:10px;padding:5px 8px}
+.hgl{display:flex;align-items:center;gap:6px;min-width:0}
+.hgl b{font-size:10.5px;font-weight:800;color:var(--ink-dim)}
+.hgl .wl{font-size:10px;font-weight:700}
+.hgl .wl.wn{color:var(--ok)} .hgl .wl.ls{color:var(--red)}
+.hgs{display:flex;align-items:center;gap:3px;flex-wrap:wrap;min-width:0}
+.hgs .gth{width:26px;height:26px;border-radius:8px}
+.hgsep{width:1px;height:18px;background:var(--sunk);margin:0 5px;flex:0 0 auto}
+.hgs .gnone{padding:0}
+
+@media (max-width:980px){
+  .dtop{grid-template-columns:minmax(0,1fr)}
+  .dcols{columns:1}
+  .tiles{grid-template-columns:repeat(auto-fit,minmax(92px,1fr))}
+}
+@media (max-width:620px){
+  /* separator dots strand themselves at the end of a wrapped line */
+  .dhsub .dhdot{display:none}
+  .dhsub{gap:4px 9px}
+  .hsr{grid-template-columns:28px minmax(0,1fr) 38px 44px;row-gap:0}
+  .hsr .wrb{grid-column:2 / -1;margin-top:-2px}
+  .hsr.foe{grid-template-columns:minmax(0,1fr) 56px 44px}
+  .hsr.foe .wrb{grid-column:1 / -1}
+    .tcname.big{font-size:19px}
+  .tlogo.lg{width:62px;height:62px}
+}
+
+/* ---- simulasi ---- */
+.simhead h2{margin:0 0 4px}
+.simhead p{margin:0;font-size:12px;color:var(--ink-dim);line-height:1.55;max-width:70ch}
+.simturn{display:flex;align-items:baseline;gap:2px;flex-wrap:wrap;margin-bottom:10px;
+  padding:9px 14px;border-radius:14px;background:var(--track);font-size:13px}
+.simturn b{font-weight:800}
+.simturn span{color:var(--ink-mid)}
+.simturn.b{background:var(--blue-tint);color:var(--blue-deep)}
+.simturn.r{background:var(--red-tint);color:var(--red-deep)}
+.simturn.done{color:var(--ink-dim);font-style:italic}
+.ban.tap,.slot.tap{cursor:pointer}
+.ban.tap:hover,.slot.tap:hover{filter:brightness(1.04)}
+.ban.cur{outline:2px solid var(--ink);outline-offset:2px}
+
+/* ---- room: adu draft berdua ---- */
+.roombar{margin-top:12px;padding-top:12px;border-top:1px solid var(--sunk)}
+.roomoff,.roomon{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.roomoff .lbl{flex:0 0 auto}
+.roomor{font-size:11.5px;color:var(--ink-dim)}
+#roomCode{width:104px;background:var(--track);box-shadow:none;border-radius:999px;padding:7px 15px;
+  font-size:13px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;text-align:center}
+.roomhint{font-size:11.5px;color:var(--ink-dim);flex:1 1 100%}
+.roomon .sp{flex:1 1 auto}
+.roomcode{font-size:17px;font-weight:800;letter-spacing:.26em;padding:5px 4px 5px 12px;
+  background:var(--track);border-radius:12px}
+.roomside{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;
+  padding:5px 11px;border-radius:999px;background:var(--track);color:var(--ink-mid)}
+.roomside.b{background:var(--blue-tint);color:var(--blue-deep)}
+.roomside.r{background:var(--red-tint);color:var(--red-deep)}
+.roomsync{font-size:11.5px;color:var(--ink-dim)}
+.roomsync.bad{color:var(--red)}
+.simturn .turnme{font-style:normal;font-weight:700;margin-left:4px}
+.simturn.wait{opacity:.75}
+.grid.locked{opacity:.5;pointer-events:none}
+
+.simgame{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:12px 0 4px}
+.simgame b{font-size:13px;font-weight:800}
+.gbpchip{font-size:11px;font-weight:700;padding:5px 12px;border-radius:999px;
+  background:var(--track);color:var(--ink-mid);transition:box-shadow .14s}
+.gbpchip.open{box-shadow:0 0 0 2px currentColor}
+.gbplist{display:flex;gap:5px;flex-wrap:wrap;flex:1 1 100%;margin-top:4px}
+.gbplist .gth{width:34px;height:34px;border-radius:11px}
+.gbpchip.b{background:var(--blue-tint);color:var(--blue-deep)}
+.gbpchip.r{background:var(--red-tint);color:var(--red-deep)}
+.roomwho{font-size:11.5px;color:var(--ink-dim)}
+.roomwho.on{color:var(--ok);font-weight:700}
+.hc.gbp .ph{filter:grayscale(1) contrast(.9);opacity:.45}
+.hc .mk.l,.hc .mk.w{font-size:clamp(6.5px,calc(var(--tile,94px)*.085),10px);letter-spacing:.05em;
+  padding:0 clamp(3px,calc(var(--tile,94px)*.053),7px);border-radius:999px;
+  font-weight:800;font-style:normal;white-space:nowrap}
+.hc .mk.l{background:var(--lock-tint);color:var(--lock)}
+.hc .mk.w{background:var(--red-tint);color:var(--red-deep)}
+/* ban ke hero yang udah kekunci GBP lawan itu ban kebuang — diabuin,
+   persis permintaan di tab Scrim */
+.hc.waste .ph{filter:grayscale(1) contrast(.9);opacity:.5}
+.hc.waste::after{content:"";position:absolute;inset:0;z-index:2;
+  background:repeating-linear-gradient(45deg,transparent 0 6px,rgba(180,82,74,.18) 6px 12px)}
+
+/* datalist nggak nunjukin seluruh pilihan sampai field-nya dikosongin,
+   jadi daftar tim dikasih tombolnya sendiri */
+.pickteam{grid-column:2;width:26px;height:26px;border-radius:9px;flex:0 0 auto;font-size:11px;line-height:1;
+  color:var(--ink-dim);background:var(--track);transition:background .14s,color .14s}
+.pickteam:hover{background:var(--sunk);color:var(--ink)}
+.teammenu{position:absolute;z-index:40;min-width:208px;max-height:300px;overflow-y:auto;
+  background:var(--raised);border-radius:16px;box-shadow:var(--lift-lg);padding:7px}
+.teammenu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+  padding:7px 9px;border-radius:11px;font-size:13px;font-weight:600;transition:background .12s}
+.teammenu button:hover{background:var(--track)}
+.teammenu .tm{width:26px;height:26px;border-radius:9px;overflow:hidden;position:relative;
+  background:var(--sunk);flex:0 0 auto}
+.teammenu .tm .ph{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
+.teammenu .tm .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.teammenu .tm .mono{font-size:10px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.teammenu .new{color:var(--ink-mid);font-weight:700}
+.teammenu .sep{height:1px;background:var(--sunk);margin:5px 2px}
+.teammenu .none{font-size:12px;color:var(--ink-dim);padding:8px 9px;font-style:italic}
+
+/* ---- kabar versi baru ---- */
+.newver{position:fixed;left:50%;transform:translateX(-50%);top:14px;z-index:70;
+  display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:999px;
+  background:var(--ink);color:var(--panel);box-shadow:var(--lift-lg);font-size:13px;font-weight:600;
+  max-width:92vw}
+.newver .pill{background:var(--panel);color:var(--ink);box-shadow:none}
+.newver .pill:hover{transform:none}
+.newver .pill.ghost{background:transparent;color:var(--panel);opacity:.7}
+.newver .pill.ghost:hover{background:rgba(255,255,255,.14);color:var(--panel)}
+
+.gpv{margin-top:8px}
+.shnote{font-size:11px;color:var(--ink-dim);margin-left:9px}
+.gbp h3{display:inline}
+
+/* ---- scouting lawan ---- */
+.hc.gl-str{--ring:var(--scout);--sheenc:var(--scout-glow)}
+.hc .mk.s,.hc .mk.wk{font-size:clamp(6.5px,calc(var(--tile,94px)*.085),10px);letter-spacing:.02em;
+  padding:0 clamp(3px,calc(var(--tile,94px)*.053),7px);border-radius:999px;
+  font-weight:800;font-style:normal;font-variant-numeric:tabular-nums}
+.hc .mk.s{background:var(--scout);color:#fff}
+.hc .mk.wk{background:var(--sunk);color:var(--ink-dim)}
+.scoutpick{font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;
+  background:var(--track);color:var(--ink-mid);margin-right:5px;transition:background .14s,color .14s}
+.scoutpick[aria-pressed="true"]{background:var(--scout);color:#fff}
+.scoutg{font-size:11px;color:var(--ink-dim);margin-left:3px}
+.scoutg.lanesleft::before{content:"\00b7";margin-right:5px;opacity:.55}
+.scout .thr{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink-dim);white-space:nowrap}
+.scout .thr input{width:44px;background:var(--track);box-shadow:none;border-radius:8px;
+  padding:4px 7px;font-size:11.5px;font-weight:700;text-align:center;color:var(--ink)}
+.sughd .sp{flex:1 1 auto}
+.sugp.flat{cursor:default}
+.sugp.flat:hover{transform:none}
+.sugp .n.wl2{min-width:0;padding:0 5px;font-size:8.5px;background:var(--ink);color:var(--panel);
+  font-variant-numeric:tabular-nums;top:-5px;right:-5px}
+
+/* gameta: ditandai biar turun ke belakang, bukan dihapus */
+.hmeta{font-size:15px;line-height:1}
+.hmeta[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(26px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--panel);padding:13px 26px;border-radius:999px;font-size:14px;font-weight:600;z-index:60;box-shadow:var(--lift-lg);animation:rise .22s ease-out;max-width:86vw;text-align:center}
+@keyframes rise{from{transform:translateX(-50%) translateY(10px);opacity:0}to{transform:translateX(-50%) translateY(0);opacity:1}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* standalone-only */
+.warnstore{background:var(--lock-tint);color:var(--lock)}
+
+/* ---- tier list ---- */
+.tiers{display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:0;overflow-y:auto;
+  scrollbar-width:thin;padding-right:2px}
+.tier{display:flex;gap:0;background:var(--sunk);border-radius:14px;overflow:hidden;min-height:84px}
+.tlab{flex:0 0 62px;display:grid;place-items:center;font-size:26px;font-weight:800;
+  color:rgba(0,0,0,.72);letter-spacing:-.02em;user-select:none}
+.tdrop{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;gap:7px;padding:8px 10px;
+  align-content:flex-start;align-items:flex-start}
+.tdrop.over{background:var(--track);box-shadow:inset 0 0 0 2px var(--ink-dim)}
+.tempty{font-size:12px;color:var(--ink-dim);align-self:center;font-weight:600}
+.tdrop .hc{width:64px;flex:0 0 auto;--tile:64px;touch-action:none}
+/* kartu di kolam juga nggak boleh ikut nggulung halaman waktu diseret pake
+   jari — kolamnya tetap bisa digulung lewat area kosongnya */
+#tierPool .hc{touch-action:none}
+/* penanda tempat jatuh: garis tegak setinggi kartu, nyempil di antara dua
+   kartu persis di posisi yang bakal kepakai */
+.tmark{flex:0 0 auto;width:4px;height:64px;border-radius:999px;background:var(--ink);
+  box-shadow:0 0 10px var(--ink);align-self:flex-start}
+.tdrop .hc .cn{padding:12px 3px 4px}
+.tchip{cursor:grab}
+.hc.tdragging{opacity:.3}
+.hc.tghost{position:fixed;z-index:200;pointer-events:none;--tile:64px;width:64px;
+  box-shadow:0 10px 26px rgba(0,0,0,.45);transform:rotate(-3deg)}
+body.tdragon{cursor:grabbing;user-select:none}
+#tierPool .hc.tsel{box-shadow:0 0 0 3px var(--ink),var(--lift-sm)}
+#tierRows{margin-top:4px}
+
+/* ---- pengatur ukuran tampilan ---- */
+.uiscale{display:inline-flex;align-items:center;gap:2px;background:var(--track);
+  border-radius:999px;padding:3px 4px}
+.uiscale button{width:24px;height:24px;border-radius:50%;font-size:14px;font-weight:800;
+  color:var(--ink);background:transparent;line-height:1}
+.uiscale button:hover:not(:disabled){background:var(--panel)}
+.uiscale button:disabled{opacity:.3;cursor:not-allowed}
+.uiscale .uiv{font-size:11px;font-weight:800;min-width:34px;text-align:center;
+  font-variant-numeric:tabular-nums;color:var(--ink-mid)}
+
+/* ---- pilih banyak token sekaligus ---- */
+.boardcv.sel{cursor:crosshair}
+.marq{position:absolute;z-index:8;pointer-events:none;border:1.5px dashed var(--ink);
+  background:rgba(125,125,125,.14);border-radius:4px}
+.pill.on{background:var(--ink);color:var(--panel)}
+
+/* ---- langkah, panah, tulisan ---- */
+.steprow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:11px}
+.steplbl{font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;
+  color:var(--ink-dim)}
+.stepbar{display:flex;gap:4px;flex-wrap:wrap;background:var(--track);border-radius:999px;padding:3px}
+.stepn{width:28px;height:26px;border-radius:999px;font-size:12px;font-weight:800;
+  color:var(--ink-mid);background:transparent;line-height:1}
+.stepn:hover{color:var(--ink);background:var(--panel)}
+.stepn[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+.stepn.add{color:var(--ink-dim);font-size:15px}
+.stepinfo{font-size:11.5px;font-weight:700;color:var(--ink-dim);font-variant-numeric:tabular-nums}
+.boardcv.arrow{cursor:crosshair}
+.alignbar{display:inline-flex;gap:2px;background:var(--track);border-radius:999px;padding:3px}
+.alignbar button{width:26px;height:26px;border-radius:50%;font-size:13px;color:var(--ink-mid);
+  background:transparent;line-height:1}
+.alignbar button:hover{background:var(--panel);color:var(--ink)}
+/* tulisan di papan: diperlakukan sama kayak token — bisa dipilih, digeser,
+   diubah ukurannya, dan ikut kebawa pas ekspor PNG */
+.blabel{position:absolute;transform:translate(-50%,-50%);z-index:7;cursor:grab;
+  font-size:calc(15px * var(--k,1));font-weight:800;color:#fff;white-space:nowrap;
+  padding:calc(3px * var(--k,1)) calc(8px * var(--k,1));border-radius:calc(7px * var(--k,1));
+  background:rgba(0,0,0,.55);text-shadow:0 1px 3px rgba(0,0,0,.8);
+  touch-action:none;user-select:none}
+.blabel.sel{outline:2px dashed var(--ink);outline-offset:3px;z-index:10}
+.blabel.drag{cursor:grabbing;opacity:.85}
+
+/* ---- layar penuh yang masih bisa dipakai kerja ----
+   Yang di-fullscreen cuma #boardWrap, jadi alat-alatnya dipindah ke dalam
+   dia pas masuk. Di sini cuma urusan posisi: logikanya ada di fsEnter(). */
+.boardstage:fullscreen .fsui{position:absolute;z-index:40;background:var(--panel);
+  box-shadow:0 8px 26px rgba(0,0,0,.5);border-radius:16px}
+.boardstage:fullscreen #bTools{top:12px;left:12px;right:12px;margin:0;padding:9px 12px;
+  display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.boardstage:fullscreen #stepRow{bottom:12px;left:12px;margin:0;padding:8px 14px;
+  display:flex;gap:8px;align-items:center;max-width:calc(100% - 24px)}
+.boardstage:fullscreen #stepRow .sp{display:none}
+/* galeri hero jadi laci yang nutup gambar cuma pas dibuka */
+/* vw/vh nggak ikut kezoom, jadi angka mentah di sini kebaca cuma 67%-nya.
+   Dibagi --ui dulu biar lebarnya sesuai yang kelihatan. */
+.boardstage:fullscreen #bHeroCard.fsdrawer{top:72px;right:14px;bottom:14px;
+  width:calc(440px / var(--ui,0.67));max-width:calc(46vw / var(--ui,0.67));
+  display:flex;flex-direction:column;overflow:hidden;padding:14px}
+.boardstage:fullscreen #bHeroCard.fsdrawer .grid{max-height:none}
+body.fsboard .pane.right{min-height:0}
+.pill.fsonly{display:none}
+body.fsboard .pill.fsonly{display:inline-flex}
+
+.boardstage{position:relative}
+.boardstage:fullscreen{display:flex;align-items:center;justify-content:center;
+  background:#07090a;overflow:hidden}
+.boardstage:fullscreen .boardwrap{max-width:none;max-height:none;aspect-ratio:auto;
+  border-radius:10px;margin:0}
+
+/* ---- warna bebas + bentuk ---- */
+.cpick{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;
+  overflow:hidden;cursor:pointer;background:conic-gradient(red,yellow,lime,aqua,blue,magenta,red);
+  box-shadow:0 0 0 2px var(--panel),0 0 0 3px var(--ink-dim)}
+.cpick input[type=color]{width:46px;height:46px;border:0;padding:0;background:transparent;
+  cursor:pointer;opacity:0}
+.pill.sm.on{background:var(--ok,#19c37d);color:#07241a}
+
+/* ---- seret hero ke slot ---- */
+.ddghost{position:fixed;z-index:200;width:54px;height:54px;border-radius:14px;
+  overflow:hidden;pointer-events:none;box-shadow:0 10px 26px rgba(0,0,0,.5);
+  transform:rotate(-3deg);opacity:.95}
+.ddghost .ph{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
+.ddghost .ph img{width:100%;height:100%;object-fit:cover}
+.ddghost .mono{font-size:19px;font-weight:800;color:#fff}
+body.ddon{cursor:grabbing;user-select:none}
+.hc.dddrag,.slot.dddrag,.ban.dddrag{opacity:.35}
+[data-slot].ddover{outline:2px dashed var(--ink);outline-offset:3px;border-radius:12px}
+.slot[data-slot].ddover .box{box-shadow:0 0 0 2px var(--ink)}
+
+/* ---- galeri draft: 5 kolom lane sejajar ----
+   Tiap lane jadi kolom sendiri yang digulung sendiri, judulnya nempel di
+   atas. Yang dicari pas draft itu "siapa yang kesisa di lane ini", dan
+   bentuk kolom ngejawab itu tanpa perlu scroll nyari. */
+.grid.lanecols{flex-direction:row;gap:8px;overflow:hidden;align-items:stretch;padding:2px}
+.grid.lanecols .gsec{flex:1 1 0;min-width:0;margin-bottom:0;gap:0;
+  overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;
+  background:var(--sunk);border-radius:12px;padding:0 5px 7px}
+.grid.lanecols .ghead{position:sticky;top:0;z-index:3;margin:0;
+  background:var(--sunk);padding:7px 3px 6px;opacity:1;color:var(--ink-mid)}
+.grid.lanecols .gtiles{justify-content:center;gap:5px}
+.grid.lanecols .gsec.lanedone{opacity:1}
+.grid.lanecols .gsec.lanedone .ghead{opacity:.35}
+/* kolom sisa (hero yang lane-nya belum diisi) cuma selebar isinya —
+   satu hero nggak usah makan jatah kolom penuh */
+.grid.lanecols .gsec[data-lane="none"]{flex:0 0 auto}
