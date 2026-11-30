@@ -3543,8 +3543,12 @@ function poolPaint(){
   const mk={mine:poolMarks("mine"),theirs:poolMarks("theirs")};
   [...$("poolBoard").querySelectorAll(".pt")].forEach(b=>{
     const side=b.dataset.side, id=b.dataset.id;
-    const isPick=picks[side].has(id);                /* kekunci sepanjang seri */
-    const isBan=!isPick&&bans.has(id);               /* merah, game ini */
+    /* Urutan ini sengaja: ban menang atas coretan seri. Hero bisa dua-duanya
+       sekaligus (kita pernah pake DAN keban game ini), dan yang lebih perlu
+       kebaca sekarang itu ban-nya — dia yang berlaku di game yang lagi jalan.
+       Coretannya balik lagi game depan pas ban-nya lepas. */
+    const isBan=bans.has(id);                        /* merah, game ini */
+    const isPick=!isBan&&picks[side].has(id);        /* kekunci sepanjang seri */
     const isGone=!isPick&&!isBan&&taken.has(id);     /* keambil sisi lain, game ini */
     b.classList.toggle("p-pick",isPick);
     b.classList.toggle("p-ban",isBan);
@@ -3552,7 +3556,11 @@ function poolPaint(){
     /* Yang ngunci itu ketersediaan buat sisi yang LAGI JALAN, bukan kolom
        tempat petaknya nongol. Klik di kolom mana pun nyatet buat sisi itu,
        jadi hero yang kita coret di G1 tetep keklik waktu giliran lawan. */
-    const actGbp=act?picks[act].has(id):false;
+    /* GBP ngunci PICK, bukan BAN. Hero yang tim kita udah pake di game
+       sebelumnya emang nggak bisa kita pick lagi — tapi lawan MASIH bisa,
+       jadi hero itu justru sering wajib diban. Dulu dikunci rata dan
+       akibatnya hero kayak gitu nggak bisa diban sama sekali. */
+    const actGbp=act&&ph&&ph.p==="pick"?picks[act].has(id):false;
     /* `taken` nutup SEMUA yang udah keambil game ini — ban maupun pick, sisi
        mana pun. Tanpa itu petak yang udah kepick masih kebuka tapi klik-nya
        nggak ngapa-ngapain, dan draftnya macet tanpa ngasih tau kenapa. */
@@ -3560,11 +3568,13 @@ function poolPaint(){
     b.disabled=locked;
     const h=byId.get(id), nm=h?h.name:id;
     const who=act==="mine"?"kita":"lawan";
+    const mine=picks[side].has(id);
     b.title=fin?nm+" — game udah komplit"
-      :bans.has(id)?nm+" — keban game ini"
+      :isBan?nm+" — keban game ini"+(mine?", dan udah pernah kita pake":"")
       :isGone?nm+" — udah keambil di game ini"
-      :actGbp?nm+" — "+who+" udah pernah pake, kekunci sampe seri selesai"
-      :nm+" — klik buat "+(ph.p==="ban"?"nge-ban":"nge-pick")+" ("+who+")";
+      :actGbp?nm+" — "+who+" udah pernah pake, nggak bisa dipick lagi (masih bisa diban)"
+      :nm+" — klik buat "+(ph.p==="ban"?"nge-ban":"nge-pick")+" ("+who+")"
+         +(mine?" · udah pernah kita pake":"");
 
     /* Badge, bukan cincin nyala: sudut kanan atas aja biar nggak warna-warni.
        C = ngalahin sekian pick sisi seberang, K = combo sama sekian pick sisi
@@ -3833,9 +3843,14 @@ function poolClick(col,id){
   const gm=poolCur(), k=poolStep(gm);
   if(k>=SEQ.length) return;
   if(k===0&&!gm.first) gm.first=col;      /* klik pertama nunjuk first pick */
-  const side=poolSideAt(gm,k);
-  if(poolTaken(gm).has(id)||poolPicks(side).has(id)) return;
-  gm.log.push({s:side,ph:poolPhAt(k).k,id:id});
+  const side=poolSideAt(gm,k), ph=poolPhAt(k);
+  if(poolTaken(gm).has(id)) return;
+  /* GBP cuma ngalangin PICK. Hero yang tim ini udah pake di game sebelumnya
+     masih boleh diban — malah justru itu yang perlu, soalnya buat lawan dia
+     masih kebuka. Syarat ini harus sama persis sama yang di poolPaint;
+     kalau beda, petaknya kelihatan keklik tapi kliknya nggak ngapa-ngapain. */
+  if(ph.p==="pick"&&poolPicks(side).has(id)) return;
+  gm.log.push({s:side,ph:ph.k,id:id});
   poolPaint(); poolSave();
 }
 
