@@ -1,0 +1,10 @@
+{
+  "name": "hok-draft-board-tools",
+  "private": true,
+  "description": "Gate build: jalanin `npm install` sekali di folder ini, abis itu `python3 tools/build.py` dari mana aja.",
+  "dependencies": {
+    "acorn": "8.19.0",
+    "acorn-walk": "8.3.5",
+    "eslint-scope": "9.1.2"
+  }
+}
