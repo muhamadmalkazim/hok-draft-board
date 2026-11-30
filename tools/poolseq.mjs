@@ -5,113 +5,105 @@ p.on("console",m=>{const t=m.text(); if(m.type()==="error"&&!/net::ERR/.test(t))
 await p.goto("http://localhost:8731/hok-draft.html"); await p.waitForTimeout(2800);
 const T=[]; const ok=(n,v,x="")=>{T.push(v);console.log(`${v?"ok  ":"FAIL"} ${n}${x?"   ("+x+")":""}`)};
 const reset=()=>p.evaluate(()=>{poolSheet=poolBlank();poolRender();});
-// click the Nth still-clickable tile on a side
-const hit=(side,n=0)=>p.evaluate(({side,n})=>{
-  const t=[...document.querySelectorAll(`.poolblk[data-side="${side}"] .pt:not(:disabled)`)][n];
-  if(!t) return null; const id=t.dataset.id; t.click(); return id;
-},{side,n});
-const open=side=>p.evaluate(s=>
-  document.querySelectorAll(`.poolblk[data-side="${s}"] .pt:not(:disabled)`).length,side);
-const cls=(side,id)=>p.evaluate(({side,id})=>{
-  const e=document.querySelector(`.poolblk[data-side="${side}"] .pt[data-id="${id}"]`);
-  return e?[...e.classList].filter(c=>c!=="pt").sort().join("+")||"(plain)":"missing";},{side,id});
+/* click n times, ALWAYS in the same column — this is how he actually works */
+const spam=(col,n)=>p.evaluate(({col,n})=>{
+  for(let i=0;i<n;i++){
+    const t=document.querySelector(`.poolblk[data-side="${col}"] .pt:not(:disabled)`);
+    if(!t) break; t.click();
+  }
+  return poolCur().log.map(e=>e.s[0]+":"+e.ph);
+},{col,n});
 
 await reset();
 
-// --- quotas add up to the sequence he described
-const q=await p.evaluate(()=>PPH.map(x=>x.k+":"+x.p+":"+x.q).join(" "));
-ok("fase = ban2 pick3 ban2 pick2", q==="b1:ban:2 p1:pick:3 b2:ban:2 p2:pick:2", q);
-ok("total 4 ban + 5 pick per sisi",
-   await p.evaluate(()=>{const b=PPH.filter(x=>x.p==="ban").reduce((a,x)=>a+x.q,0),
-     k=PPH.filter(x=>x.p==="pick").reduce((a,x)=>a+x.q,0); return b===4&&k===5;}));
+// ===== the bug he reported: all clicks on the left must still alternate =====
+let log=await spam("mine",4);
+ok("4 klik di kolom KIRI doang -> ban gantian 2-2",
+   log.join(" ")==="m:b1 t:b1 m:b1 t:b1", log.join(" "));
+ok("bukan 4x tim kiri", log.filter(x=>x[0]==="m").length===2, log.join(" "));
 
-// --- no dimming: BOTH columns clickable from the very start
-ok("dua kolom kebuka dari awal", (await open("mine"))>100 && (await open("theirs"))>100,
-   `mine=${await open("mine")} theirs=${await open("theirs")}`);
+log=await spam("mine",6);
+ok("lanjut 6 klik kiri -> Pick 1 pola A B B A A B",
+   log.slice(4).join(" ")==="m:p1 t:p1 t:p1 m:p1 m:p1 t:p1", log.slice(4).join(" "));
 
-// --- first pick = whoever clicks first
-await hit("theirs");
-ok("lawan klik duluan -> FP lawan", (await p.evaluate(()=>poolFirst(poolCur())))==="theirs");
+log=await spam("mine",8);
+ok("18 langkah: 4 ban + 5 pick TIAP sisi",
+   log.filter(x=>x==="m:b1"||x==="m:b2").length===4 &&
+   log.filter(x=>x==="t:b1"||x==="t:b2").length===4 &&
+   log.filter(x=>x[0]==="m"&&x[2]==="p").length===5 &&
+   log.filter(x=>x[0]==="t"&&x[2]==="p").length===5,
+   log.join(" "));
+ok("urutannya persis SEQ",
+   await p.evaluate(()=>poolCur().log.every((e,i)=>e.s===poolSideAt(poolCur(),i))));
+
+// ===== first pick still comes from the first click's column =====
+await reset();
+await spam("theirs",1); await spam("mine",3);
+log=await p.evaluate(()=>poolCur().log.map(e=>e.s[0]));
+ok("klik pertama di KANAN -> lawan first pick",
+   (await p.evaluate(()=>poolFirst(poolCur())))==="theirs");
+ok("sisanya tetep gantian walau diklik di kiri", log.join("")==="tmtm", log.join(""));
+
+await reset();
+await spam("mine",1);
+ok("klik pertama di KIRI -> kita first pick",
+   (await p.evaluate(()=>poolFirst(poolCur())))==="mine");
 await p.click("#poolUndo"); await p.waitForTimeout(250);
-ok("undo ngosongin FP lagi", (await p.evaluate(()=>poolFirst(poolCur())))===null);
-await hit("mine");
-ok("kita klik duluan -> FP kita", (await p.evaluate(()=>poolFirst(poolCur())))==="mine");
-ok("kolom lawan tetep kebuka abis kita klik", (await open("theirs"))>100, await open("theirs"));
+ok("undo sampe kosong ngelepas first pick lagi",
+   (await p.evaluate(()=>poolFirst(poolCur())))===null);
 
-// --- quota enforcement, free order: finish ALL my bans before they start
-await hit("mine");
-let st=await p.evaluate(()=>({ph:PPH[poolPhase(poolCur())].k,
-  m:poolCount(poolCur(),"b1","mine"),t:poolCount(poolCur(),"b1","theirs")}));
-ok("boleh ngabisin jatah sendiri duluan", st.m===2&&st.t===0&&st.ph==="b1", JSON.stringify(st));
-const before=await p.evaluate(()=>poolCur().log.length);
-await hit("mine");                                     // 3rd ban on my side -> ditolak
-ok("klik lewat jatah ditolak", (await p.evaluate(()=>poolCur().log.length))===before);
-ok("fase belum maju sebelum dua sisi penuh",
-   (await p.evaluate(()=>PPH[poolPhase(poolCur())].k))==="b1");
-await hit("theirs"); await hit("theirs");
-ok("fase maju pas dua sisi penuh",
-   (await p.evaluate(()=>PPH[poolPhase(poolCur())].k))==="p1");
-
-// --- ban blocks both columns
-const banId=await p.evaluate(()=>poolCur().log[0].id);
-ok("ban = kotak merah di kolom sendiri", /p-ban/.test(await cls("mine",banId)), await cls("mine",banId));
-ok("ban nutup kolom lawan juga", /p-ban/.test(await cls("theirs",banId)), await cls("theirs",banId));
-
-// --- finish game 1
-const play=async()=>p.evaluate(()=>{
-  for(let i=0;i<60;i++){
-    const gm=poolCur(), pi=poolPhase(gm); if(pi>=PPH.length) break;
-    const ph=PPH[pi];
-    const side=poolCount(gm,ph.k,"mine")<ph.q?"mine":"theirs";
-    const t=document.querySelector(`.poolblk[data-side="${side}"] .pt:not(:disabled)`);
-    if(!t) break; t.click();
-  }
+// ===== ban both sides, pick own side only (GBP), taken blocks everyone =====
+await reset();
+await spam("mine",18);
+const st=await p.evaluate(()=>{
   const gm=poolCur();
-  return {done:poolDone(gm),n:gm.log.length,
-    mine:gm.log.filter(e=>e.s==="mine"&&e.ph[0]==="p").map(e=>e.id),
-    theirs:gm.log.filter(e=>e.s==="theirs"&&e.ph[0]==="p").map(e=>e.id),
-    bans:gm.log.filter(e=>e.ph[0]==="b").map(e=>e.id)};
-});
-const g1=await play();
-ok("game komplit di 18 langkah", g1.done&&g1.n===18, `${g1.n} langkah`);
-ok("8 ban, 5 pick tiap sisi", g1.bans.length===8&&g1.mine.length===5&&g1.theirs.length===5,
-   `${g1.bans.length}b ${g1.mine.length}/${g1.theirs.length}p`);
-ok("18 hero beda semua", new Set([...g1.bans,...g1.mine,...g1.theirs]).size===18);
-ok("pick kita kecoret di kolom kita", /p-pick/.test(await cls("mine",g1.mine[0])), await cls("mine",g1.mine[0]));
-ok("pick kita = redup polos di kolom lawan", /p-gone/.test(await cls("theirs",g1.mine[0])), await cls("theirs",g1.mine[0]));
-ok("nanya siapa menang", await p.locator(".hask").isVisible());
-
-await p.locator(".hask button",{hasText:"Kita"}).click(); await p.waitForTimeout(500);
-ok("skor 1-0", (await p.locator("#poolScore").textContent()).replace(/\s/g,"")==="1–0");
-
-// --- game 2: bans reset, picks stay, FP free again
-await p.click("#poolNext"); await p.waitForTimeout(600);
-const g2=await p.evaluate(({bans,mine,theirs})=>{
+  const ban=gm.log.find(e=>e.ph[0]==="b").id;
+  const myPick=gm.log.find(e=>e.s==="mine"&&e.ph[0]==="p").id;
   const c=(s,id)=>{const e=document.querySelector(`.poolblk[data-side="${s}"] .pt[data-id="${id}"]`);
     return e?[...e.classList].filter(x=>x!=="pt").sort().join("+"):"?";};
-  return {fp:poolFirst(poolCur()),n:poolSheet.games.length,
-    ban:bans.map(id=>c("mine",id)).join("|"),
-    myPick:mine.map(id=>c("mine",id)).join("|"),
-    foePickMine:theirs.map(id=>c("mine",id)).join("|")};
-},g1);
-ok("game 2 FP kosong lagi (ga ada tuker otomatis)", g2.fp===null&&g2.n===2, JSON.stringify({fp:g2.fp,n:g2.n}));
-ok("BAN balik normal di game 2", g2.ban.split("|").every(c=>c===""), g2.ban);
-ok("PICK kita tetep kekunci (GBP)", g2.myPick.split("|").every(c=>c==="p-pick"), g2.myPick);
-ok("pick LAWAN bebas lagi buat kita", g2.foePickMine.split("|").every(c=>c===""), g2.foePickMine);
+  return {banL:c("mine",ban),banR:c("theirs",ban),pkL:c("mine",myPick),pkR:c("theirs",myPick)};
+});
+ok("ban nutup dua kolom", /p-ban/.test(st.banL)&&/p-ban/.test(st.banR), st.banL+" / "+st.banR);
+ok("pick kita kecoret di kolom kita", /p-pick/.test(st.pkL), st.pkL);
+ok("pick kita = redup polos di kolom lawan", /p-gone/.test(st.pkR), st.pkR);
+ok("nanya siapa menang", await p.locator(".hask").isVisible());
 
-// --- persistence
+await p.locator(".hask button",{hasText:"Kita"}).click(); await p.waitForTimeout(450);
+await p.click("#poolNext"); await p.waitForTimeout(500);
+const g2=await p.evaluate(()=>({fp:poolFirst(poolCur()),n:poolSheet.games.length,
+  step:poolStep(poolCur()),
+  gbpL:document.querySelectorAll('.poolblk[data-side="mine"] .pt.p-pick').length,
+  gbpR:document.querySelectorAll('.poolblk[data-side="theirs"] .pt.p-pick').length,
+  ban:document.querySelectorAll(".pt.p-ban").length}));
+ok("game 2 mulai bersih, FP belum ketentu", g2.fp===null&&g2.step===0&&g2.n===2, JSON.stringify(g2));
+ok("ban balik normal di game 2", g2.ban===0, g2.ban);
+ok("GBP nempel 5 tiap sisi", g2.gbpL===5&&g2.gbpR===5, `${g2.gbpL}/${g2.gbpR}`);
+
+// ===== a hero we locked by GBP is still clickable when it's THEIR turn =====
+await p.evaluate(()=>{                       // make it the enemy's turn
+  const t=document.querySelector('.poolblk[data-side="mine"] .pt:not(:disabled)'); t.click();
+});
+await p.waitForTimeout(300);
+const theirTurn=await p.evaluate(()=>{
+  const gm=poolCur(), k=poolStep(gm);
+  const mine=[...poolPicks("mine")][0];
+  const e=document.querySelector(`.poolblk[data-side="mine"] .pt[data-id="${mine}"]`);
+  return {act:poolSideAt(gm,k),crossed:e.classList.contains("p-pick"),clickable:!e.disabled};
+});
+ok("giliran lawan", theirTurn.act==="theirs", theirTurn.act);
+ok("hero yang kita coret tetep keklik pas giliran lawan",
+   theirTurn.crossed&&theirTurn.clickable, JSON.stringify(theirTurn));
+
+// ===== persistence, incl. the side recomputation on load =====
 await p.fill("#poolVs","HYVE"); await p.waitForTimeout(900);
 const pre=await p.evaluate(()=>({id:poolSheet.id,n:poolSheet.games.length,
-  log:poolSheet.games[0].log.length,win:poolSheet.games[0].win}));
+  sides:poolSheet.games[0].log.map(e=>e.s[0]).join("")}));
 await p.reload(); await p.waitForTimeout(2800);
 const post=await p.evaluate(()=>({id:poolSheet.id,n:poolSheet.games.length,
-  log:poolSheet.games[0].log.length,win:poolSheet.games[0].win,vs:poolSheet.vs,
-  cm:document.querySelectorAll('.poolblk[data-side="mine"] .pt.p-pick').length,
-  ct:document.querySelectorAll('.poolblk[data-side="theirs"] .pt.p-pick').length}));
-ok("selamat dari reload",
-   post.id===pre.id&&post.n===pre.n&&post.log===pre.log&&post.win===pre.win&&post.vs==="HYVE",
+  sides:poolSheet.games[0].log.map(e=>e.s[0]).join(""),vs:poolSheet.vs}));
+ok("selamat dari reload, sisi-sisinya tetep",
+   post.id===pre.id&&post.n===pre.n&&post.sides===pre.sides&&post.vs==="HYVE",
    JSON.stringify(post));
-ok("coretan GBP kegambar lagi, 5 tiap kolom", post.cm===5&&post.ct===5, `mine=${post.cm} theirs=${post.ct}`);
 
 ok("ga ada error JS", errs.length===0, errs.slice(0,3).join(" | "));
 console.log(T.every(Boolean)?"\n>>> SEMUA LULUS":`\n>>> ${T.filter(x=>!x).length} GAGAL`);
