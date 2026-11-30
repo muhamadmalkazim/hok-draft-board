@@ -1103,6 +1103,35 @@ body.fsboard .pill.fsonly{display:inline-flex}
   cursor:pointer;opacity:0}
 .pill.sm.on{background:var(--ok,#19c37d);color:#07241a}
 
+/* ---- seret hero ke slot ---- */
+.ddghost{position:fixed;z-index:200;width:54px;height:54px;border-radius:14px;
+  overflow:hidden;pointer-events:none;box-shadow:0 10px 26px rgba(0,0,0,.5);
+  transform:rotate(-3deg);opacity:.95}
+.ddghost .ph{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
+.ddghost .ph img{width:100%;height:100%;object-fit:cover}
+.ddghost .mono{font-size:19px;font-weight:800;color:#fff}
+body.ddon{cursor:grabbing;user-select:none}
+.hc.dddrag,.slot.dddrag,.ban.dddrag{opacity:.35}
+[data-slot].ddover{outline:2px dashed var(--ink);outline-offset:3px;border-radius:12px}
+.slot[data-slot].ddover .box{box-shadow:0 0 0 2px var(--ink)}
+
+/* ---- galeri draft: 5 kolom lane sejajar ----
+   Tiap lane jadi kolom sendiri yang digulung sendiri, judulnya nempel di
+   atas. Yang dicari pas draft itu "siapa yang kesisa di lane ini", dan
+   bentuk kolom ngejawab itu tanpa perlu scroll nyari. */
+.grid.lanecols{flex-direction:row;gap:8px;overflow:hidden;align-items:stretch;padding:2px}
+.grid.lanecols .gsec{flex:1 1 0;min-width:0;margin-bottom:0;gap:0;
+  overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;
+  background:var(--sunk);border-radius:12px;padding:0 5px 7px}
+.grid.lanecols .ghead{position:sticky;top:0;z-index:3;margin:0;
+  background:var(--sunk);padding:7px 3px 6px;opacity:1;color:var(--ink-mid)}
+.grid.lanecols .gtiles{justify-content:center;gap:5px}
+.grid.lanecols .gsec.lanedone{opacity:1}
+.grid.lanecols .gsec.lanedone .ghead{opacity:.35}
+/* kolom sisa (hero yang lane-nya belum diisi) cuma selebar isinya —
+   satu hero nggak usah makan jatah kolom penuh */
+.grid.lanecols .gsec[data-lane="none"]{flex:0 0 auto}
+
 </style>
 </head>
 <body>
@@ -2047,7 +2076,7 @@ function monogram(n){ return (n.replace(/[^A-Za-z]/g,"").slice(0,2)||"?").toUppe
 
 /* ---- persistence ---- */
 const LS="hokdraft.v1";
-const APP_VER="c4a1d50a";   /* diisi pas build */
+const APP_VER="365d760f";   /* diisi pas build */
 /* id ikut ditulis supaya dokumennya bisa dikenali tanpa lihat path-nya */
 function heroDoc(h){ return {id:h.id,name:h.name,lanes:h.lanes,dmg:h.dmg,img:h.img||null,prio:!!h.prio,offmeta:!!h.offmeta,
   weak:h.weak||[],combo:h.combo||[],custom:!!h.custom}; }
@@ -2142,7 +2171,8 @@ function renderBoard(){
       const h=d.slots[i]?byId.get(d.slots[i]):null;
       const el=document.createElement("div");
       el.className="ban"+(h?" fill":"")+(d.started&&!d.done&&d.step===i?" cur":"");
-      if(h){ el.appendChild(portrait(h)); el.title="Ban: "+h.name; }
+      el.dataset.slot=i;                       /* sasaran drop */
+      if(h){ el.appendChild(portrait(h)); el.title="Ban: "+h.name+" — seret buat pindah"; }
       bEl.appendChild(el);
     });
     let filled=0;
@@ -2150,8 +2180,10 @@ function renderBoard(){
       const h=d.slots[i]?byId.get(d.slots[i]):null; if(h) filled++;
       const liveSlot = archive() ? (d.started&&d.target===i) : (d.started&&!d.done&&d.step===i);
       const el=document.createElement(archive()?"button":"div");
-      if(archive()){ el.type="button"; el.dataset.slot=i;
+      el.dataset.slot=i;                       /* sasaran drop */
+      if(archive()){ el.type="button";
         el.title=h?"Klik buat kosongin "+h.name:"Klik buat isi slot ini"; }
+      else el.title=h?h.name+" — seret buat pindah atau ganti":"Seret hero ke sini";
       el.className="slot"+(h?"":" vacant")+(liveSlot?" live":"")+(i===lastPlaced?" just":"")+(archive()?" tap":"");
       const box=document.createElement("div"); box.className="box";
       if(h){
@@ -2435,7 +2467,12 @@ function emitGallery(g,tile){
    ngasih tau lagi ngeliat apa, dan hero multi-lane bikin judulnya
    kelihatan aneh (hero clash nongol di bawah judul Clash padahal yang
    difilter Jungle) */
+/* Galeri draft disusun 5 kolom lane sejajar, bukan satu daftar panjang.
+   Pas draft, yang ditanya itu "jungler yang kesisa siapa" — bukan "hero
+   huruf A ada apa". Dengan kolom, lima-limanya kelihatan sekaligus dan
+   tiap kolom bisa digulung sendiri. */
 function syncHeads(g,hideAll){
+  if(g.classList.contains("lanecols")) hideAll=false;   /* kolom tanpa judul = nggak kebaca */
   g.querySelectorAll(".gsec").forEach(sec=>{
     const n=[...sec.querySelectorAll(".hc")].filter(e=>!e.hidden).length;
     sec.hidden=!n;
@@ -2445,7 +2482,7 @@ function syncHeads(g,hideAll){
 }
 
 function buildGrid(){
-  const g=$("grid");
+  const g=$("grid"); g.classList.add("lanecols");
   emitGallery(g,h=>{
     const b=document.createElement("button"); b.type="button"; b.className="hc"; b.dataset.id=h.id;
     b.appendChild(portrait(h));
@@ -4521,6 +4558,65 @@ function toast(msg){ const t=document.createElement("div"); t.className="toast";
   document.body.appendChild(t); setTimeout(()=>t.remove(),2600); }
 function scrollToTurn(){ try{ $("turn").scrollIntoView({block:"center",behavior:"smooth"}); }catch(e){} }
 
+/* ──────────────────────────────────────────────────────────────
+   Naro hero ke SLOT TERTENTU, bukan ke langkah berikutnya.
+
+   pickHero() cuma tau "slot setelah ini"; itu bener buat alur klik yang
+   dituntun, tapi nggak cukup buat seret-taro — yang seluruh gunanya justru
+   nentuin sendiri mau masuk ke mana.
+
+   Yang dijaga: setelah slotnya keisi, d.step digeser ke slot kosong PALING
+   AWAL. Itu yang bikin panel scouting, saran counter/combo, dan kunci GBP
+   tetap tau konteksnya — semuanya baca SEQ[d.step]. Tanpa ini, ngisi nggak
+   urut bakal matiin semua panel itu.
+   ────────────────────────────────────────────────────────────── */
+function firstEmptyStep(){
+  const i=S.draft.slots.findIndex(x=>!x);
+  return i<0?SEQ.length:i;
+}
+function dropHeroAt(id,slot){
+  const d=S.draft;
+  if(!d.started||S.over){ if(!S.over) toast("Tekan Mulai game dulu."); return false; }
+  if(!SEQ[slot]) return false;
+  if(archive()&&SEQ[slot].p==="ban"){ toast("Mode arsip cuma nyimpen pick."); return false; }
+  const h=byId.get(id); if(!h) return false;
+  /* hero yang udah kepake di slot LAIN nggak boleh dobel; kalau dia emang
+     udah ada di slot ini, ya nggak ngapa-ngapain */
+  const at=d.slots.indexOf(id);
+  if(at>=0&&at!==slot){ toast(h.name+" udah kepake di game ini."); return false; }
+  const side=sideOf(SEQ[slot].s), me=teamOnSide(side);
+  if(SEQ[slot].p==="pick"&&arr(S.gbp[me]).includes(id)){
+    toast(h.name+" kekunci GBP buat "+tName(me)+"."); return false;
+  }
+  const over=d.slots[slot]?byId.get(d.slots[slot]):null;
+  d.slots[slot]=id; lastPlaced=slot;
+  if(archive()){ d.target=nextEmpty(slot); d.done=pickCount()===10; }
+  else { d.step=firstEmptyStep(); d.done=d.slots.every(Boolean); }
+  queueSave(); renderDraft();
+  toast(h.name+" → "+(SEQ[slot].p==="ban"?"Ban":"Pick")+" "+tName(me)
+    +(over&&over.id!==id?" (gantiin "+over.name+")":""));
+  return true;
+}
+function clearSlot(slot){
+  const d=S.draft, id=d.slots[slot];
+  if(!id) return;
+  const nm=(byId.get(id)||{name:"Slot"}).name;
+  d.slots[slot]=null;
+  if(archive()){ d.target=slot; d.done=false; }
+  else { d.step=firstEmptyStep(); d.done=false; }
+  queueSave(); renderDraft(); toast(nm+" dikosongin.");
+}
+function swapSlots(a,b){
+  const d=S.draft;
+  if(a===b) return;
+  /* ban nggak bisa tuker sama pick: beda jenis slot, nanti datanya ngawur */
+  if(!SEQ[a]||!SEQ[b]||SEQ[a].p!==SEQ[b].p) { toast("Ban cuma bisa tuker sama ban, pick sama pick."); return; }
+  const t=d.slots[a]; d.slots[a]=d.slots[b]; d.slots[b]=t;
+  lastPlaced=b;
+  if(!archive()){ d.step=firstEmptyStep(); d.done=d.slots.every(Boolean); }
+  queueSave(); renderDraft();
+}
+
 function tapSlot(i){
   const d=S.draft;
   if(!archive()||!d.started||S.over) return;
@@ -5021,7 +5117,7 @@ function simGlow(){
 }
 
 function simBuildGrid(){
-  const g=$("simGrid");
+  const g=$("simGrid"); g.classList.add("lanecols");
   emitGallery(g,h=>{
     const b=document.createElement("button"); b.type="button"; b.className="hc"; b.dataset.id=h.id;
     b.appendChild(portrait(h));
@@ -5826,7 +5922,89 @@ $("btnResetGame").onclick=resetGame;
 $("btnResetSeries").onclick=resetSeries;
 $("winq").onclick=e=>{ const b=e.target.closest("button[data-side]"); if(b) recordWinner(b.dataset.side); };
 $("q").oninput=e=>{ query=e.target.value; renderGrid(); };
-$("grid").onclick=e=>{ const b=e.target.closest(".hc"); if(b) pickHero(b.dataset.id); };
+$("grid").onclick=e=>{
+  if(ddMoved){ ddMoved=false; return; }   /* baru aja diseret, bukan diklik */
+  const b=e.target.closest(".hc"); if(b) pickHero(b.dataset.id);
+};
+
+/* ══════════════════ SERET HERO KE SLOT ══════════════════
+   Klik tetap jalan apa adanya: alur yang dituntun itu masih cara tercepat
+   kalau lagi ngikutin urutan. Seret dipakai pas mau nentuin sendiri slotnya
+   — dan itu juga yang bikin salah taro bisa dibenerin tanpa reset game.
+
+   Tiga arah yang dilayani: galeri→slot, slot→slot (tuker), slot→luar
+   (kosongin). Tiganya pakai jalur yang sama. */
+let dd=null, ddMoved=false;
+function ddSlotAt(x,y){
+  const el=document.elementFromPoint(x,y);
+  const s=el&&el.closest?el.closest("[data-slot]"):null;
+  return s&&$("viewDraft").contains(s)?s:null;
+}
+function ddStart(e,src,from){
+  if(e.button!==undefined&&e.button!==0) return;
+  dd={from,src,id:src.dataset.id||null,slot:src.dataset.slot!=null?+src.dataset.slot:null,
+      x0:e.clientX,y0:e.clientY,live:false,ghost:null};
+  try{ src.setPointerCapture(e.pointerId); }catch(_){}
+}
+function ddMove(e){
+  if(!dd) return;
+  if(!dd.live){
+    if(Math.abs(e.clientX-dd.x0)+Math.abs(e.clientY-dd.y0)<6) return;
+    if(dd.from==="slot"&&dd.slot!=null&&!S.draft.slots[dd.slot]){ dd=null; return; }
+    dd.live=true;
+    const g=document.createElement("div"); g.className="ddghost";
+    const h=byId.get(dd.id||S.draft.slots[dd.slot]);
+    if(h) g.appendChild(portrait(h));
+    document.body.appendChild(g); dd.ghost=g;
+    dd.src.classList.add("dddrag");
+    document.body.classList.add("ddon");
+  }
+  e.preventDefault();
+  const z=uiScale()||1;
+  dd.ghost.style.left=(e.clientX/z-27)+"px";
+  dd.ghost.style.top=(e.clientY/z-27)+"px";
+  document.querySelectorAll("[data-slot].ddover").forEach(n=>n.classList.remove("ddover"));
+  const t=ddSlotAt(e.clientX,e.clientY);
+  if(t) t.classList.add("ddover");
+}
+function ddEnd(e){
+  if(!dd) return;
+  const d=dd; dd=null;
+  document.querySelectorAll("[data-slot].ddover").forEach(n=>n.classList.remove("ddover"));
+  document.body.classList.remove("ddon");
+  if(d.ghost) d.ghost.remove();
+  if(d.src) d.src.classList.remove("dddrag");
+  if(!d.live) return;                 /* nggak digeser: biarin jadi klik biasa */
+  ddMoved=true;
+  setTimeout(()=>{ ddMoved=false; },0);
+  const t=ddSlotAt(e.clientX,e.clientY);
+  if(d.from==="grid"){
+    if(t) dropHeroAt(d.id,+t.dataset.slot);
+  }else{
+    if(t) swapSlots(d.slot,+t.dataset.slot);
+    else{
+      /* pointer-nya lagi di-capture sama slot asal, jadi e.target NUNJUK KE
+         SLOT ITU, bukan ke yang ada di bawah kursor. Harus dicek lewat
+         elementFromPoint, kalau nggak "seret keluar" nggak pernah kebaca. */
+      const under=document.elementFromPoint(e.clientX,e.clientY);
+      if(under&&under.closest&&under.closest("#grid")) clearSlot(d.slot);
+    }
+  }
+}
+document.addEventListener("pointermove",ddMove,{passive:false});
+document.addEventListener("pointerup",ddEnd);
+document.addEventListener("pointercancel",e=>{ if(dd) ddEnd(e); });
+$("grid").addEventListener("pointerdown",e=>{
+  const b=e.target.closest(".hc"); if(!b||b.hidden) return;
+  if(b.classList.contains("off")||b.classList.contains("locked")) return;
+  ddStart(e,b,"grid");
+});
+["banB","banR","pickB","pickR"].forEach(id=>{
+  $(id).addEventListener("pointerdown",e=>{
+    const sl=e.target.closest("[data-slot]"); if(!sl) return;
+    ddStart(e,sl,"slot");
+  });
+});
 
 [["all","Semua"],["prio","★ Prioritas"],...LANES.map(l=>[l,LN[l]])].forEach(([v,t])=>{
   const b=document.createElement("button"); b.dataset.v=v; b.textContent=t; b.setAttribute("aria-pressed",String(v==="all"));
