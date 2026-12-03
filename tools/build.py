@@ -8,10 +8,9 @@ key that must never reach client code.
 """
 import hashlib, pathlib, re, subprocess, sys
 
-HERE = pathlib.Path(__file__).parent
-# jalan dari repo (sumbernya di sebelah tools/) atau dari /home/claude/standalone
-SRC = HERE.parent if (HERE.parent / "app.js").exists() else pathlib.Path("/home/claude/standalone")
+SRC = pathlib.Path("/home/claude/standalone")
 OUT = SRC / "hok-draft.html"
+HERE = pathlib.Path(__file__).parent
 
 
 def die(msg):
@@ -52,6 +51,18 @@ for lit in re.findall(r'["\']([A-Za-z0-9_\-.]{20,})["\']', js):
     if why:
         die("kunci rahasia (%s) kedetek di kode klien — hapus dulu" % why)
 
+# Map paten dibakar ke dalam build sebagai data URI. Satu map buat semua
+# papan — nggak ada lagi upload per papan. Ganti map = timpa map.webp, build
+# ulang. Ditaruh di sini (bukan di app.js) biar file sumbernya tetep teks.
+import base64 as _b64
+_map = SRC / "map.webp"
+if not _map.exists():
+    die("map.webp nggak ada — itu map paten papan")
+_uri = "data:image/webp;base64," + _b64.b64encode(_map.read_bytes()).decode("ascii")
+if "__MAP_SRC__" not in js:
+    die("__MAP_SRC__ nggak kepake di JS — map paten nggak kepasang")
+js = js.replace("__MAP_SRC__", _uri)
+
 ver = hashlib.sha1((css + js).encode("utf8")).hexdigest()[:8]
 js = js.replace("__APP_VER__", ver)
 
@@ -61,6 +72,7 @@ html = html.replace('<link rel="stylesheet" href="styles.css">',
 # it came from instead of one giant merged blob
 for f in ["config.js", "store.js", "app.js"]:
     body = (SRC / f).read_text(encoding="utf8").replace("__APP_VER__", ver)
+    body = body.replace("__MAP_SRC__", _uri)
     html = html.replace('<script src="%s"></script>' % f,
                         "<script>\n" + body + "\n</script>")
 

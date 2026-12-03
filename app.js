@@ -487,7 +487,9 @@ function fixTeam(t){
   t.logo=typeof t.logo==="string"&&t.logo?t.logo:null;
   t.players=arr(t.players).filter(p=>p&&typeof p==="object").map(p=>({
     name:typeof p.name==="string"?p.name:"",
-    role:LANES.includes(p.role)?p.role:null}));
+    role:LANES.includes(p.role)?p.role:null,
+    /* hero andalan pemain ini — dipake buat nyorot pas lagi draft lawan dia */
+    heroes:arr(p.heroes).filter(x=>typeof x==="string"&&byId.has(x))}));
   t.history=arr(t.history).filter(h=>h&&typeof h==="object").map(h=>{
     const ids=v=>arr(v).filter(x=>typeof x==="string");
     if(typeof h.games==="number"&&h.games>0&&!h.gameCount) h.gameCount=h.games;
@@ -553,7 +555,7 @@ function bindStep(b){
 function fixBoard(b){
   if(!b||typeof b!=="object"||!b.id) return null;
   b.name=str(b.name,"Papan");
-  b.bg=typeof b.bg==="string"&&b.bg?b.bg:null;
+  b.bg=null;            /* map per-papan dicabut: sekarang satu map paten */
   /* papan versi lama nyimpen tokens/strokes langsung di akarnya — itu jadi
      langkah pertama, jadi nggak ada papan lama yang kosong mendadak */
   let steps=arr(b.steps);
@@ -572,7 +574,7 @@ function boardDoc(b){
 }
 function freshBoard(name){
   const b={id:"b"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
-    name:name||("Papan "+(boards.length+1)),bg:null,at:Date.now(),
+    name:name||("Papan "+(boards.length+1)),bg:null,ar:MAP_AR,at:Date.now(),
     steps:[blankStep()],step:0};
   bindStep(b); return b;
 }
@@ -918,32 +920,31 @@ function delSel(){
 function applyAR(){
   $("boardWrap").style.setProperty("--bar",String((curBoard&&curBoard.ar)||1.55));
 }
+/* Satu map buat semua papan, dibakar ke dalam build. Dulu tiap papan
+   nyimpen map-nya sendiri dan tiap bikin papan baru harus upload ulang —
+   padahal map-nya emang cuma satu dan nggak pernah ganti. */
+const MAP_SRC="__MAP_SRC__";
+const MAP_AR=1400/799;
 function renderBoardBg(){
-  const el=$("boardBgEl"); el.textContent="";
+  const el=$("boardBgEl");
   const hint=$("boardHint");
+  if(curBoard&&!curBoard.ar){ curBoard.ar=MAP_AR; saveBoard(); }
   applyAR();
-  if(curBoard&&curBoard.bg){
-    const i=document.createElement("img"); i.src=imgSrc(curBoard.bg); i.alt="Map";
-    i.onload=()=>{
-      if(!i.naturalWidth||!i.naturalHeight) return;
-      const ar=i.naturalWidth/i.naturalHeight;
-      if(!curBoard.ar||Math.abs(curBoard.ar-ar)>0.01){ curBoard.ar=ar; saveBoard(); }
-      applyAR(); fitCanvas();
-    };
+  if(!el.querySelector("img")){
+    el.textContent="";
+    const i=document.createElement("img"); i.src=MAP_SRC; i.alt="Map";
+    i.onload=()=>{ applyAR(); fitCanvas(); };
     el.appendChild(i);
-    el.style.background="";
-    hint.hidden=true;
-  }else{
-    el.style.background=BLANK_BG;
-    hint.hidden=false;
   }
+  el.style.background="";
+  hint.hidden=true;
 }
 function renderBoardSel(){
   const sel=$("boardSel"); sel.textContent="";
   boards.forEach(b=>{ const o=document.createElement("option"); o.value=b.id; o.textContent=b.name; sel.appendChild(o); });
   if(curBoard) sel.value=curBoard.id;
   const none=!boards.length;
-  ["boardRename","boardDel","boardBg","boardPng","boardClear","boardUndo","toolErase"].forEach(id=>$(id).disabled=none);
+  ["boardRename","boardDel","boardPng","boardClear","boardUndo","toolErase"].forEach(id=>$(id).disabled=none);
 }
 function renderBoardAll(){
   renderSteps(); renderTokens(); renderLabels(); drawStrokes();
@@ -1378,11 +1379,8 @@ async function exportAll(){
     if(t.logo){ o.logo="images/teams/"+t.id; want.set(t.logo,"images/teams/"+t.id); }
     return o;
   });
-  const boardsOut=boards.map(b=>{
-    const o=JSON.parse(JSON.stringify(boardDoc(b)));
-    if(b.bg){ o.bg="images/maps/"+b.id; want.set(b.bg,"images/maps/"+b.id); }
-    return o;
-  });
+  /* map nggak ikut dibackup lagi: satu map paten, udah nempel di build */
+  const boardsOut=boards.map(b=>JSON.parse(JSON.stringify(boardDoc(b))));
   /* tier list ikut dibackup: role yang belum pernah dibuka diambil dari
      store dulu, biar backup-nya lengkap walau tab-nya belum disentuh */
   await Promise.all(TIER_ROLES.map(([r])=>tierLoad(r).catch(()=>{})));
@@ -1736,7 +1734,7 @@ function renderTeamDetail(t){
   const cols=document.createElement("div"); cols.className="dcols";
 
   /* roster */
-  const rs2=dsec("Roster","Role dipake buat nyambungin pick per lane.");
+  const rs2=dsec("Roster","Role nyambungin pick per lane. Hero andalan disorot pas lagi draft lawan tim ini.");
   const pl=document.createElement("div"); pl.className="plist";
   arr(t.players).forEach((p,i)=>{
     const r=document.createElement("div"); r.className="prow";
@@ -1753,6 +1751,36 @@ function renderTeamDetail(t){
     x.title="Hapus pemain";
     x.onclick=()=>{ t.players=arr(t.players); t.players.splice(i,1); saveTeam(t); renderTeams(); };
     r.append(pn,rl,x); pl.appendChild(r);
+
+    /* Hero andalan pemain ini. Diketik pake datalist, bukan dropdown 119
+       baris — pas lagi nyatat scouting, ngetik tiga huruf lebih cepet
+       daripada nyari di daftar. */
+    p.heroes=arr(p.heroes);
+    const hw=document.createElement("div"); hw.className="phero";
+    p.heroes.forEach((hid,hi)=>{
+      const hero=byId.get(hid); if(!hero) return;
+      const c=document.createElement("span"); c.className="hchip";
+      const av=portrait(hero); av.className="ph hcav"; c.appendChild(av);
+      c.appendChild(document.createTextNode(hero.name));
+      const d=document.createElement("button"); d.type="button"; d.className="hcx";
+      d.textContent="×"; d.title="Buang "+hero.name;
+      d.onclick=()=>{ p.heroes.splice(hi,1); saveTeam(t); renderTeams(); };
+      c.appendChild(d); hw.appendChild(c);
+    });
+    const add=document.createElement("input"); add.type="text"; add.className="hadd";
+    add.placeholder="+ hero andalan"; add.setAttribute("list","heroNames");
+    add.setAttribute("aria-label","Tambah hero andalan");
+    const take=()=>{
+      const q=add.value.trim().toLowerCase(); if(!q) return;
+      const hero=heroes.find(x=>x.name.toLowerCase()===q)
+              || heroes.find(x=>x.name.toLowerCase().startsWith(q));
+      if(!hero){ toast("Hero \""+add.value.trim()+"\" nggak ketemu."); return; }
+      if(p.heroes.includes(hero.id)){ toast(hero.name+" udah ada."); add.value=""; return; }
+      p.heroes.push(hero.id); add.value=""; saveTeam(t); renderTeams();
+    };
+    add.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); take(); } };
+    add.onchange=take;
+    hw.appendChild(add); pl.appendChild(hw);
   });
   if(!arr(t.players).length){
     const e=document.createElement("p"); e.className="gnone"; e.textContent="Belum ada pemain.";
@@ -1761,7 +1789,7 @@ function renderTeamDetail(t){
   rs2.appendChild(pl);
   const ap=document.createElement("button"); ap.className="pill sm"; ap.textContent="+ Pemain";
   ap.onclick=()=>{ t.players=arr(t.players); if(t.players.length>=8){ toast("Maks 8 pemain."); return; }
-    t.players.push({name:"",role:null}); saveTeam(t); renderTeams(); };
+    t.players.push({name:"",role:null,heroes:[]}); saveTeam(t); renderTeams(); };
   const apw=document.createElement("div"); apw.className="dsa"; apw.appendChild(ap);
   rs2.appendChild(apw);
   cols.appendChild(rs2);
@@ -2106,6 +2134,13 @@ function relClick(id){
 
 /* ---- view switching ---- */
 const VIEWS=["pool","hero","rel","tier","board","team"];
+const MORE_LABEL={hero:"Hero",rel:"Relasi",tier:"Tier",board:"Papan"};
+function moreClose(){ $("moreMenu").hidden=true; $("moreBtn").setAttribute("aria-expanded","false"); }
+function moreToggle(){
+  const open=$("moreMenu").hidden;
+  $("moreMenu").hidden=!open;
+  $("moreBtn").setAttribute("aria-expanded",String(open));
+}
 function setView(v){
   if(!VIEWS.includes(v)) v=VIEWS[0];
   view=v;
@@ -2115,6 +2150,13 @@ function setView(v){
     const tb=$("tab"+k[0].toUpperCase()+k.slice(1));
     if(tb) tb.setAttribute("aria-selected",String(k===v));
   });
+  /* Hero/Relasi/Tier/Papan nyelip di dropdown. Kalau salah satunya lagi
+     kebuka, tombol dropdown-nya ikut nyala — tanpa itu bar-nya kelihatan
+     nggak ada yang aktif dan orang bingung lagi di halaman apa. */
+  const tucked=["hero","rel","tier","board"];
+  $("moreBtn").classList.toggle("on",tucked.includes(v));
+  $("moreBtn").textContent=(tucked.includes(v)?MORE_LABEL[v]:"Lainnya")+" ▾";
+  moreClose();
   try{ if(location.hash.replace("#","")!==v) history.replaceState(null,"","#"+v); }catch(e){}
   if(v==="pool"){ poolRender(); }
   if(v==="hero"){ renderHeroList(); renderMeters(); }
@@ -2639,6 +2681,9 @@ $("fileZip").onchange=e=>{ const f=e.target.files[0]; e.target.value=""; if(!f) 
   importZip(f).finally(()=>{ $("btnImport").disabled=false; $("btnImport").textContent="Import backup"; }); };
 $("fileOne").onchange=e=>{ const f=e.target.files[0]; if(f&&uploadTarget) pickAndCrop(uploadTarget,f); uploadTarget=null; e.target.value=""; };
 $("fileMany").onchange=e=>{ if(e.target.files.length) bulkUpload(e.target.files); e.target.value=""; };
+$("moreBtn").onclick=e=>{ e.stopPropagation(); moreToggle(); };
+document.addEventListener("click",e=>{ if(!e.target.closest("#moreWrap")) moreClose(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") moreClose(); });
 $("tabPool").onclick=()=>setView("pool");
 $("tabHero").onclick=()=>setView("hero");
 $("tabRel").onclick=()=>setView("rel");
@@ -3179,7 +3224,6 @@ $("boardDel").onclick=()=>{ if(!curBoard) return;
   store.doc("boards/"+gone.id).delete().catch(()=>{});
   curBoard=boards[0]||null; lsSave(); renderWhiteboard(); toast(gone.name+" dihapus."); };
 $("boardSel").onchange=e=>setBoard(e.target.value);
-$("boardBg").onclick=()=>{ if(curBoard) $("fileBg").click(); };
 /* ──────────────────────────────────────────────────────────────
    Layar penuh yang masih bisa dipakai kerja.
 
@@ -3280,16 +3324,6 @@ addEventListener("resize",()=>{ if(view==="board") fitCanvas(); });
 $("teamNew").onclick=()=>{ const t=freshTeam(); teams.push(t); saveTeam(t); renderTeamList();
   teamOpen=t.id; renderTeams(); const v=$("viewTeam"); if(v) v.scrollTop=0;
   toast("Tim baru dibikin."); };
-$("fileBg").onchange=async e=>{
-  const f=e.target.files[0]; e.target.value=""; if(!f||!curBoard) return;
-  
-  try{
-    toast("Upload map…");
-    try{ const im=await loadImage(f); if(im.naturalWidth&&im.naturalHeight) curBoard.ar=im.naturalWidth/im.naturalHeight; }catch(_){}
-    const res=await assets.upload(f);
-    curBoard.bg=res.id; saveBoard(true); renderBoardBg(); fitCanvas(); toast("Map kepasang.");
-  }catch(err){ toast("Upload gagal: "+(err&&err.code?err.code:"error")); }
-};
 $("fileLogo").onchange=async e=>{
   const f=e.target.files[0]; e.target.value=""; const t=teams.find(x=>x.id===logoTarget); logoTarget=null;
   if(!f||!t) return;
@@ -3384,7 +3418,13 @@ window.addEventListener("error",e=>{
    itu `ban` nabrak `.ban{width:36px;height:36px}` punya slot draft lama, dan
    badge-nya kepotong jadi bunder. Ini tabrakan nama class kelima di project
    ini, makanya sekarang dinamespace.                                      */
-const POOL_SIDES=[["mine","Pool kita","b"],["theirs","Pool lawan","r"]];
+/* Web ini punya Dominator, jadi sisi kita selalu bernama. Sisi lawan ikut
+   nama tim yang lagi diisi di toolbar — pas ngeliat lagi lembar lama, "Pool
+   HYVE" jauh lebih kebaca daripada "Pool lawan". */
+const US="Dominator";
+const THEM=()=>(poolSheet&&poolSheet.vs&&poolSheet.vs.trim())||"Lawan";
+const SIDE_NAME=s=>s==="mine"?US:THEM();
+const POOL_SIDES=[["mine","b"],["theirs","r"]];
 const OTHER=s=>s==="mine"?"theirs":"mine";
 let poolSheet=null, poolTimer=null, poolListOpen=false, poolTouched=false;
 
@@ -3507,11 +3547,12 @@ function poolSave(now){
 function poolLane(lane){ return heroes.filter(h=>lanesOf(h)[0]===lane).sort(heroOrder); }
 function poolBuild(){
   const box=$("poolBoard"); box.textContent="";
-  POOL_SIDES.forEach(([side,title,tone])=>{
+  POOL_SIDES.forEach(([side,tone])=>{
     const blk=document.createElement("section");
     blk.className="poolblk "+tone; blk.dataset.side=side;
     const hd=document.createElement("div"); hd.className="poolhd";
-    const t=document.createElement("b"); t.textContent=title;
+    const t=document.createElement("b"); t.className="pname"; t.dataset.side=side;
+    t.textContent="Pool "+SIDE_NAME(side);
     const turn=document.createElement("span"); turn.className="pturn"; turn.dataset.side=side;
     const n=document.createElement("span"); n.className="pn"; n.dataset.side=side;
     hd.append(t,turn,n); blk.appendChild(hd);
@@ -3541,6 +3582,7 @@ function poolPaint(){
   const picks={mine:poolPicks("mine"),theirs:poolPicks("theirs")};
 
   const mk={mine:poolMarks("mine"),theirs:poolMarks("theirs")};
+  const pw=foePower();
   [...$("poolBoard").querySelectorAll(".pt")].forEach(b=>{
     const side=b.dataset.side, id=b.dataset.id;
     /* Urutan ini sengaja: ban menang atas coretan seri. Hero bisa dua-duanya
@@ -3567,7 +3609,7 @@ function poolPaint(){
     const locked=fin||taken.has(id)||actGbp;
     b.disabled=locked;
     const h=byId.get(id), nm=h?h.name:id;
-    const who=act==="mine"?"kita":"lawan";
+    const who=act?SIDE_NAME(act):"";
     const mine=picks[side].has(id);
     b.title=fin?nm+" — game udah komplit"
       :isBan?nm+" — keban game ini"+(mine?", dan udah pernah kita pake":"")
@@ -3595,8 +3637,20 @@ function poolPaint(){
     b.classList.toggle("p-c",!!c);
     b.classList.toggle("p-k",!c&&!!kk);
     b.classList.toggle("p-prio",!!(byId.get(id)||{}).prio&&!locked);
+    /* Tanda hero andalan cuma ditaruh di kolom LAWAN. Di kolom kita nggak
+       ada artinya — yang mau dijawab itu "hero ini bahaya kalau kebuka buat
+       mereka", bukan "kita bisa pake ini". */
+    const aces=(side==="theirs"&&!locked)?pw.get(id):null;
+    let pb=b.querySelector(".ppow");
+    if(aces&&aces.length){
+      if(!pb){ pb=document.createElement("span"); pb.className="ppow"; b.appendChild(pb); }
+      pb.textContent=(aces[0].match(/[A-Za-z0-9]/)||["P"])[0].toUpperCase();
+      b.title+=" · andalan "+aces.join(", ");
+    }else if(pb) pb.remove();
   });
   POOL_SIDES.forEach(([side])=>{
+    const nm2=$("poolBoard").querySelector('.pname[data-side="'+side+'"]');
+    if(nm2) nm2.textContent="Pool "+SIDE_NAME(side);
     const el=$("poolBoard").querySelector('.pn[data-side="'+side+'"]');
     if(el) el.textContent=picks[side].size+" kepick";
     const tn=$("poolBoard").querySelector('.pturn[data-side="'+side+'"]');
@@ -3614,14 +3668,14 @@ function poolStatus(){
   const el=$("poolStatus");
   if(fin){
     el.textContent=gm.win
-      ?"Game "+(poolSheet.g+1)+" selesai — "+(gm.win==="mine"?"kita menang":"lawan menang")
+      ?"Game "+(poolSheet.g+1)+" selesai — "+SIDE_NAME(gm.win)+" menang"
       :"Game "+(poolSheet.g+1)+" komplit. Siapa yang menang?";
     el.className="poolstatus"+(gm.win?"":" p-ask");
   }else{
     const ph=poolPhAt(k), fp=poolFirst(gm);
     el.textContent="Game "+(poolSheet.g+1)+" · "+ph.n+" · langkah "+(k+1)+"/"+SEQ.length
       +" · "+(ph.p==="ban"?"BAN":"PICK")+" giliran "
-      +(fp?(poolSideAt(gm,k)==="mine"?"KITA":"LAWAN")
+      +(fp?SIDE_NAME(poolSideAt(gm,k)).toUpperCase()
           :"— klik di kolom yang mulai duluan");
     el.className="poolstatus "+(ph.p==="ban"?"p-isban":"p-ispick");
   }
@@ -3640,6 +3694,32 @@ function poolStatus(){
    berapa pick lawan yang dia kalahin, terus berapa pick kita yang dia
    dukung, baru prioritas sebagai pemecah seri. Alasannya ikut ditampilin
    mentah-mentah, biar kelihatan kalau datanya emang tipis. */
+/* ---- hero andalan lawan ----
+   Nyocokin nama lawan di toolbar sama tim di tab Tim, terus narik hero
+   andalan tiap pemainnya. Dicocokin longgar (huruf besar-kecil sama spasi
+   diabaikan) soalnya nama diketik tangan tiap scrim dan "HYVE " sama "hyve"
+   itu tim yang sama. */
+const teamKey=x=>String(x||"").trim().toLowerCase().replace(/\s+/g," ");
+function foeTeam(){
+  const q=teamKey(poolSheet&&poolSheet.vs);
+  if(!q) return null;
+  return teams.find(t=>teamKey(t.name)===q)
+      || teams.find(t=>teamKey(t.name).startsWith(q)&&q.length>=3)
+      || null;
+}
+/* heroId -> daftar nama pemain yang jago pake dia */
+function foePower(){
+  const out=new Map(), t=foeTeam();
+  if(!t) return out;
+  arr(t.players).forEach(pl=>{
+    arr(pl.heroes).forEach(id=>{
+      if(!out.has(id)) out.set(id,[]);
+      const nm=(pl.name||"").trim();
+      out.get(id).push(nm?nm+(pl.role?" ("+LN[pl.role]+")":""):"pemain tanpa nama");
+    });
+  });
+  return out;
+}
 function poolSideP(gm,side){ return gm.log.filter(e=>e.s===side&&e.ph[0]==="p").map(e=>e.id); }
 function poolMarks(side){
   const gm=poolCur();
@@ -3681,7 +3761,7 @@ function poolWhy(x,side){
    Strip lane di bawah tiap sisi itu tambahan: satu-satunya pertanyaan yang
    nggak kejawab dari deretan portrait adalah "posisi apa yang belum keisi",
    dan laneAssign udah bisa jawab itu. */
-const SIM_SIDES=[["mine","Kita","b"],["theirs","Lawan","r"]];
+const SIM_SIDES=[["mine","b"],["theirs","r"]];
 function simSlot(h,big,lane){
   const d=document.createElement("div");
   d.className="dslot"+(big?" big":"")+(h?" on":"");
@@ -3702,13 +3782,13 @@ function poolSim(){
   const box=$("poolSim"); box.textContent="";
   const gm=poolCur(), k=poolStep(gm), fin=poolDone(gm), ph=fin?null:poolPhAt(k);
   $("simPhase").textContent="Game "+(poolSheet.g+1)+" · "
-    +(fin?(gm.win?(gm.win==="mine"?"kita menang":"lawan menang"):"komplit"):ph.n);
+    +(fin?(gm.win?SIDE_NAME(gm.win)+" menang":"komplit"):ph.n);
   $("simPhase").className="simphase"+(fin?"":" "+(ph.p==="ban"?"p-isban":"p-ispick"));
 
-  SIM_SIDES.forEach(([side,title,tone])=>{
+  SIM_SIDES.forEach(([side,tone])=>{
     const col=document.createElement("section"); col.className="dside "+tone;
     const hd=document.createElement("div"); hd.className="dhd";
-    const t=document.createElement("b"); t.textContent=title;
+    const t=document.createElement("b"); t.textContent=SIDE_NAME(side);
     const f=poolFirst(gm);
     if(f===side){ const fp=document.createElement("span"); fp.className="dfp";
       fp.textContent="FIRST PICK"; hd.appendChild(t); hd.appendChild(fp); }
@@ -3782,13 +3862,16 @@ function poolHist(){
     r.textContent=gm.win?(gm.win==="mine"?"Menang":"Kalah"):(poolDone(gm)?"—":"jalan");
     const fp=document.createElement("span"); fp.className="hfp";
     const f=poolFirst(gm);
-    fp.textContent=f?"FP: "+(f==="mine"?"kita":"lawan"):"";
-    hd.append(t,r,fp); c.appendChild(hd);
+    fp.textContent=f?"FP: "+SIDE_NAME(f):"";
+    const bb=document.createElement("button"); bb.type="button"; bb.className="hboard";
+    bb.textContent="▦"; bb.title="Buka papan buat game ini";
+    bb.onclick=e=>{ e.stopPropagation(); openGameBoard(gi); };
+    hd.append(t,r,fp,bb); c.appendChild(hd);
 
     ["mine","theirs"].forEach(side=>{
       const row=document.createElement("div"); row.className="hside "+(side==="mine"?"b":"r");
       const lab=document.createElement("span"); lab.className="hlab";
-      lab.textContent=side==="mine"?"Kita":"Lawan";
+      lab.textContent=SIDE_NAME(side);
       const pk=document.createElement("div"); pk.className="hicons";
       gm.log.forEach(e=>{
         if(e.s!==side) return;
@@ -3803,8 +3886,8 @@ function poolHist(){
     if(poolDone(gm)&&!gm.win){
       const ask=document.createElement("div"); ask.className="hask";
       const q=document.createElement("span"); q.textContent="Siapa yang menang?";
-      const a=document.createElement("button"); a.type="button"; a.className="pill sm"; a.textContent="Kita";
-      const b2=document.createElement("button"); b2.type="button"; b2.className="pill sm"; b2.textContent="Lawan";
+      const a=document.createElement("button"); a.type="button"; a.className="pill sm"; a.textContent=US;
+      const b2=document.createElement("button"); b2.type="button"; b2.className="pill sm"; b2.textContent=THEM();
       a.onclick=()=>poolWin(gi,"mine"); b2.onclick=()=>poolWin(gi,"theirs");
       ask.append(q,a,b2); c.appendChild(ask);
     }
@@ -3817,10 +3900,60 @@ function poolHist(){
   const gm=poolCur();
   $("poolNext").hidden=!(poolDone(gm)&&gm.win&&poolSheet.g===poolSheet.games.length-1);
 }
+/* ---- papan per game ----
+   Tiap game di riwayat punya papannya sendiri, dan hero yang kedraft
+   langsung ketaruh di situ — nggak usah dimasukin satu-satu lagi.
+
+   ID papannya diturunin dari id lembar + nomor game, jadi mbuka game yang
+   sama dua kali itu papan yang sama, bukan papan baru. Tanpa itu tiap klik
+   bikin papan kosong dan coretan evaluasi kemarin ketinggalan di papan yang
+   nggak ketemu lagi.
+
+   Hero ditaruh cuma kalau belum ada di papan itu. Jadi kalau papannya dibuka
+   pas pick baru tiga, terus balik lagi setelah lima, dua yang baru nyusul —
+   dan yang udah digeser-geser nggak balik ke tempat semula. */
+const gameBoardId=(sid,gi)=>"pb_"+sid+"_g"+(gi+1);
+function gameBoardName(gi){
+  const vs=(poolSheet&&poolSheet.vs&&poolSheet.vs.trim())||"Tanpa lawan";
+  return vs+" G"+(gi+1);
+}
+function openGameBoard(gi){
+  const gm=poolSheet.games[gi]; if(!gm) return;
+  const bid=gameBoardId(poolSheet.id,gi);
+  let b=boards.find(x=>x.id===bid);
+  if(!b){
+    b={id:bid,name:gameBoardName(gi),bg:null,ar:MAP_AR,at:Date.now(),
+       steps:[blankStep()],step:0};
+    bindStep(b); boards.unshift(b);
+  }
+  b.name=gameBoardName(gi);
+  curBoard=b; bindStep(b);
+
+  /* taruh yang belum ada; sisi kita biru, lawan merah */
+  const here=new Set(arr(b.tokens).map(t=>t.id));
+  const put=(ids,side,y)=>{
+    const miss=ids.filter(id=>!here.has(id));
+    ids.forEach((id,i)=>{
+      if(!miss.includes(id)) return;
+      const n=ids.length||1;
+      b.tokens.push({id:id,u:uid(),s:side,k:1,
+        x:0.5+(i-(n-1)/2)*0.135, y:y});
+      here.add(id);
+    });
+  };
+  put(poolSideP(gm,"mine"),"b",0.86);
+  put(poolSideP(gm,"theirs"),"r",0.14);
+
+  saveBoard(true);
+  setView("board");
+  renderBGrid(); renderBoardSel(); renderWhiteboard();
+  toast(b.name+" kebuka — hero draft-nya udah ketaruh.");
+}
+
 function poolWin(gi,who){
   poolSheet.games[gi].win=who;
   poolPaint(); poolSave(true);
-  toast("Game "+(gi+1)+": "+(who==="mine"?"kita":"lawan")+" menang.");
+  toast("Game "+(gi+1)+": "+SIDE_NAME(who)+" menang.");
 }
 function poolNextGame(){
   poolSheet.games.push(poolGame());
@@ -3938,7 +4071,7 @@ $("poolBoard").addEventListener("click",e=>{
   const b=e.target.closest(".pt"); if(!b||b.disabled) return;
   poolClick(b.dataset.side,b.dataset.id);
 });
-$("poolVs").oninput=e=>{ poolSheet.vs=e.target.value; poolSave(); };
+$("poolVs").oninput=e=>{ poolSheet.vs=e.target.value; poolPaint(); poolSave(); };
 $("poolDate").onchange=e=>{ poolSheet.date=e.target.value; poolSave(); };
 $("poolUndo").onclick=poolUndo;
 $("poolNext").onclick=poolNextGame;
