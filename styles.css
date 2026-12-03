@@ -1393,21 +1393,8 @@ body.ddon{cursor:grabbing;user-select:none}
 .moremenu button:hover{background:var(--track);color:var(--ink)}
 .moremenu button[aria-selected="true"]{background:var(--ink);color:var(--panel)}
 
-/* ---- hero andalan pemain (tab Tim) ---- */
-.phero{display:flex;flex-wrap:wrap;gap:5px;align-items:center;
-  padding:0 0 9px 2px;margin:-3px 0 5px}
-.hchip{display:inline-flex;align-items:center;gap:5px;padding:3px 4px 3px 3px;
-  border-radius:999px;background:var(--sunk);font-size:11.5px;font-weight:600}
-.hcav{width:19px;height:19px;border-radius:50%;overflow:hidden;display:grid;
-  place-items:center;font-size:8px;background:var(--track);flex:0 0 auto}
-.hcav img{width:100%;height:100%;object-fit:cover;display:block}
-.hcx{border:0;background:none;color:var(--ink-dim);cursor:pointer;font-size:13px;
-  line-height:1;padding:0 3px;width:auto;height:auto;border-radius:0}
-.hcx:hover{color:var(--red)}
-.hadd{width:132px;font-size:11.5px;padding:4px 9px}
-
-/* Tanda hero andalan di pool lawan. Pojok kanan ATAS — pojok kiri atas udah
-   dipake bintang prioritas, kanan bawah dipake badge C/K. */
+/* Nilai power di pool lawan. Pojok kanan ATAS — kiri atas udah dipake
+   bintang prioritas, kanan bawah badge C/K. Tiga saluran, nggak rebutan. */
 .ppow{position:absolute;right:-1px;top:-1px;z-index:4;width:17px;height:17px;
   border-radius:0 9px 0 7px;background:#8b5cf6;color:#fff;font-size:9.5px;
   font-weight:900;line-height:17px;text-align:center;
@@ -1420,3 +1407,32 @@ body.ddon{cursor:grabbing;user-select:none}
   text-align:center;cursor:pointer;margin-left:8px}
 .hboard:hover{background:var(--ink);color:var(--panel)}
 .hfp{margin-left:auto}
+
+/* ---- papan hero power per tim ----
+   Baris = lane, kolom = POWER/GREAT/TRASH. Sumbu tegaknya bukan peringkat,
+   makanya labelnya netral — nggak ada gradasi warna atas-bawah kayak tier. */
+.tsw{display:flex;gap:7px;margin:0 0 14px}
+.tsw .pill.on{background:var(--ink);color:var(--panel)}
+.powsec .dsech{margin-bottom:10px}
+.powq{width:160px;font-size:12px;padding:6px 11px}
+.powgrid{display:flex;flex-direction:column;gap:7px;margin-bottom:16px}
+.powrow{display:grid;grid-template-columns:62px repeat(3,minmax(0,1fr));gap:7px;
+  align-items:stretch}
+.powhead{align-items:end}
+.powh{font-size:9.5px;font-weight:900;letter-spacing:.15em;padding:0 0 2px 4px}
+.powlane{display:flex;align-items:center;justify-content:flex-end;padding-right:4px;
+  font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--ink-dim)}
+.powcell{min-height:58px;border-radius:13px;background:var(--sunk);
+  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pc) 26%,transparent);
+  padding:6px;display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start}
+.powcell.over{box-shadow:inset 0 0 0 2.5px var(--pc)}
+.powcell .tempty{font-size:11px;color:var(--ink-dim);opacity:.6;align-self:center;
+  padding:0 4px}
+.powpool{max-height:380px;overflow-y:auto}
+.powpool .hc.picked{box-shadow:inset 0 0 0 3px var(--ink)}
+
+/* nilai power di pool lawan pas lagi draft */
+.ppow.pg-power{background:#8b5cf6}
+.ppow.pg-great{background:#3b86d6}
+.ppow.pg-trash{background:#6b7280}

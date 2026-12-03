@@ -487,9 +487,22 @@ function fixTeam(t){
   t.logo=typeof t.logo==="string"&&t.logo?t.logo:null;
   t.players=arr(t.players).filter(p=>p&&typeof p==="object").map(p=>({
     name:typeof p.name==="string"?p.name:"",
-    role:LANES.includes(p.role)?p.role:null,
-    /* hero andalan pemain ini — dipake buat nyorot pas lagi draft lawan dia */
-    heroes:arr(p.heroes).filter(x=>typeof x==="string"&&byId.has(x))}));
+    role:LANES.includes(p.role)?p.role:null}));
+  /* Daftar hero per pemain yang sempet ada dilipat ke petak POWER di lane
+     pemain itu — ngetik ulang itu kerjaan, jangan dibuang diem-diem. */
+  const legacy=arr(t.players).filter(p=>arr(p.heroes).length);
+  t.power=powFix(t.power);
+  if(legacy.length){
+    legacy.forEach(p=>{
+      const lane=LANES.includes(p.role)?p.role:LANES[0];
+      arr(p.heroes).forEach(id=>{
+        if(typeof id==="string"&&byId.has(id)&&!t.power[lane].power.includes(id))
+          t.power[lane].power.push(id);
+      });
+      delete p.heroes;
+    });
+    t.power=powFix(t.power);
+  }
   t.history=arr(t.history).filter(h=>h&&typeof h==="object").map(h=>{
     const ids=v=>arr(v).filter(x=>typeof x==="string");
     if(typeof h.games==="number"&&h.games>0&&!h.gameCount) h.gameCount=h.games;
@@ -924,7 +937,7 @@ function applyAR(){
    nyimpen map-nya sendiri dan tiap bikin papan baru harus upload ulang —
    padahal map-nya emang cuma satu dan nggak pernah ganti. */
 const MAP_SRC="__MAP_SRC__";
-const MAP_AR=1400/799;
+const MAP_AR=1280/752;
 function renderBoardBg(){
   const el=$("boardBgEl");
   const hint=$("boardHint");
@@ -1450,7 +1463,7 @@ function renderBGrid(){
 }
 
 /* ---- teams ---- */
-let teams=[], logoTarget=null, teamOpen=null, laneOpen=null;
+let teams=[], logoTarget=null, teamOpen=null, laneOpen=null, teamTab="stats";
 
 /* Everything here is counted from what was actually recorded in each series.
    Percentages always travel with their sample size — a 100% winrate on two
@@ -1515,9 +1528,186 @@ function rank(m){
     ||hName(a[0]).localeCompare(hName(b[0])));
 }
 function hName(id){ const h=byId.get(id); return h?h.name:String(id); }
+/* ══════════════════ PAPAN HERO POWER PER TIM ══════════════════
+   Baris = lane, kolom = seberapa jago tim itu makenya. Sumbu tegaknya
+   BUKAN peringkat — clash nggak lebih bagus dari roam, itu cuma posisi.
+   Yang diperingkat cuma sumbu datarnya: POWER / GREAT / TRASH.
+
+   Seretnya pake mesin yang sama persis kayak tier list (DRAG_HOST), bukan
+   salinan — biar bug seretan yang dulu udah dibenerin nggak balik lagi di
+   papan kedua.                                                            */
+const POW_DEF=[["power","POWER","#8b5cf6"],["great","GREAT","#3b86d6"],
+               ["trash","TRASH","#6b7280"]];
+let powTeam=null, powPick=null, powQuery="";
+
+function powBlank(){
+  const o={}; LANES.forEach(l=>{ o[l]={}; POW_DEF.forEach(([k])=>o[l][k]=[]); });
+  return o;
+}
+function powFix(v){
+  const o=powBlank();
+  if(v&&typeof v==="object") LANES.forEach(l=>{
+    const src=v[l]; if(!src||typeof src!=="object") return;
+    POW_DEF.forEach(([k])=>{
+      o[l][k]=arr(src[k]).filter(x=>typeof x==="string"&&byId.has(x));
+    });
+  });
+  /* satu hero cuma boleh nempel di SATU petak — kalau data lama punya dobel,
+     yang pertama yang dipake, sisanya dibuang. Tanpa ini hero bisa kelihatan
+     POWER sekaligus TRASH dan highlight-nya nggak ketebak. */
+  const seen=new Set();
+  LANES.forEach(l=>POW_DEF.forEach(([k])=>{
+    o[l][k]=o[l][k].filter(id=>!seen.has(id)&&seen.add(id));
+  }));
+  return o;
+}
+const powOf=t=>{ if(!t.power) t.power=powBlank(); return t.power; };
+function powWhere(t,id){
+  const d=powOf(t);
+  for(const l of LANES) for(const [k] of POW_DEF) if(d[l][k].includes(id)) return {lane:l,k:k};
+  return null;
+}
+function powRemove(t,id){
+  const d=powOf(t);
+  LANES.forEach(l=>POW_DEF.forEach(([k])=>{
+    const i=d[l][k].indexOf(id); if(i>=0) d[l][k].splice(i,1);
+  }));
+}
+/* key petaknya "<lane>:<grade>" — satu string, biar muat di dataset.k dan
+   mesin seretnya nggak usah tau soal dua sumbu */
+function powPut(id,key,at){
+  const t=powTeam; if(!t||!byId.has(id)) return;
+  const [lane,k]=String(key).split(":");
+  if(!LANES.includes(lane)||!POW_DEF.some(([x])=>x===k)) return;
+  powRemove(t,id);
+  const row=powOf(t)[lane][k];
+  const i=(at==null||at<0||at>row.length)?row.length:at;
+  row.splice(i,0,id);
+  powPick=null; saveTeam(t); renderPowBoard();
+}
+function powToPool(id){
+  const t=powTeam; if(!t) return;
+  powRemove(t,id); saveTeam(t); renderPowBoard();
+}
+function powChip(h){
+  const b=document.createElement("button"); b.type="button"; b.className="hc tchip"; b.dataset.id=h.id;
+  b.appendChild(portrait(h));
+  const n=document.createElement("span"); n.className="cn"; n.textContent=h.name; b.appendChild(n);
+  b.title=h.name+" — klik buat balikin ke kolam, atau seret ke petak lain";
+  return b;
+}
+function renderPowGrid(){
+  const box=$("powGrid"); box.textContent="";
+  const d=powOf(powTeam);
+  const head=document.createElement("div"); head.className="powrow powhead";
+  head.appendChild(document.createElement("span"));
+  POW_DEF.forEach(([k,label,col])=>{
+    const c=document.createElement("span"); c.className="powh";
+    c.textContent=label; c.style.color=col; head.appendChild(c);
+  });
+  box.appendChild(head);
+  LANES.forEach(l=>{
+    const row=document.createElement("div"); row.className="powrow";
+    const lab=document.createElement("div"); lab.className="powlane"; lab.textContent=LN[l];
+    row.appendChild(lab);
+    POW_DEF.forEach(([k,label,col])=>{
+      const cell=document.createElement("div"); cell.className="tdrop powcell";
+      cell.dataset.k=l+":"+k; cell.style.setProperty("--pc",col);
+      arr(d[l][k]).forEach(id=>{ const h=byId.get(id); if(h) cell.appendChild(powChip(h)); });
+      if(!cell.children.length){
+        const e=document.createElement("span"); e.className="tempty";
+        e.textContent=powPick?"Taro "+(byId.get(powPick)||{name:"hero"}).name+" di sini":"—";
+        cell.appendChild(e);
+      }
+      row.appendChild(cell);
+    });
+    box.appendChild(row);
+  });
+}
+function buildPowPool(){
+  emitGallery($("powPool"),h=>{
+    const b=document.createElement("button"); b.type="button"; b.className="hc"; b.dataset.id=h.id;
+    b.appendChild(portrait(h));
+    const n=document.createElement("span"); n.className="cn"; n.textContent=h.name; b.appendChild(n);
+    return b;
+  });
+  const e=document.createElement("p"); e.className="gridempty"; e.id="powEmpty"; e.hidden=true;
+  e.textContent="Semua hero udah ketaro.";
+  $("powPool").appendChild(e);
+}
+function renderPowPool(){
+  /* Dicek ke DOM-nya, bukan ke flag. Section-nya dibangun ulang tiap kali
+     tab Tim dirender, jadi flag yang kebawa dari render sebelumnya bikin
+     galerinya nggak pernah keisi dan $("powEmpty") jadi null. */
+  const box=$("powPool"); if(!box) return;
+  if(!box.querySelector(".hc")) buildPowPool();
+  const q=norm(powQuery); let shown=0;
+  [...$("powPool").querySelectorAll(".hc")].forEach(b=>{
+    const h=byId.get(b.dataset.id);
+    if(!h){ b.hidden=true; return; }
+    const hide=!!powWhere(powTeam,h.id)||(q&&!norm(h.name).includes(q));
+    b.hidden=hide; if(!hide) shown++;
+    b.classList.toggle("picked",powPick===h.id);
+  });
+  const em=$("powEmpty"); if(em) em.hidden=shown>0;
+  [...$("powPool").querySelectorAll(".gsec")].forEach(sec=>{
+    sec.hidden=![...sec.querySelectorAll(".hc")].some(c=>!c.hidden);
+  });
+}
+function renderPowBoard(){
+  if(!powTeam) return;
+  renderPowGrid(); renderPowPool();
+  const d=powOf(powTeam);
+  let n=0; LANES.forEach(l=>POW_DEF.forEach(([k])=>n+=d[l][k].length));
+  $("powCount").textContent=n?n+" hero ketandain":"belum ada yang ditandain";
+}
+/* Section papan power — dibikin pas dibuka, bukan pas tim dirender, biar
+   galeri 119 hero nggak kebangun tiap kali orang cuma mau liat statistik. */
+function renderPowSection(d,t){
+  powTeam=t;
+  const sec=document.createElement("section"); sec.className="dsec full powsec";
+  const hd=document.createElement("div"); hd.className="dsech";
+  const h=document.createElement("h4"); h.textContent="Hero power "+t.name;
+  const note=document.createElement("p"); note.className="note sm";
+  note.textContent="Baris = lane, kolom = seberapa jago mereka makenya. Seret dari kolam di bawah, atau klik hero terus klik petaknya.";
+  hd.append(h,note); sec.appendChild(hd);
+
+  const bar=document.createElement("div"); bar.className="galbar";
+  const cnt=document.createElement("span"); cnt.className="poolcount"; cnt.id="powCount";
+  const sp=document.createElement("span"); sp.className="sp";
+  const q=document.createElement("input"); q.type="text"; q.placeholder="Cari hero…";
+  q.className="powq"; q.value=powQuery;
+  q.oninput=()=>{ powQuery=q.value; renderPowPool(); };
+  const clr=document.createElement("button"); clr.className="pill danger sm"; clr.textContent="Kosongin";
+  let arm=0;
+  clr.onclick=()=>{
+    if(Date.now()>arm){ arm=Date.now()+3000; clr.textContent="Yakin? Klik lagi"; return; }
+    arm=0; t.power=powBlank(); powPick=null; saveTeam(t); renderPowBoard(); toast("Papan power dikosongin.");
+  };
+  bar.append(cnt,sp,q,clr); sec.appendChild(bar);
+
+  const grid=document.createElement("div"); grid.className="powgrid"; grid.id="powGrid";
+  sec.appendChild(grid);
+  const pl=document.createElement("div"); pl.className="grid lanecols powpool"; pl.id="powPool";
+  sec.appendChild(pl);
+  d.appendChild(sec);
+
+  grid.addEventListener("pointerdown",e=>{
+    const b=e.target.closest(".hc");
+    if(b){ tierDragStart(e,b.dataset.id,"grid",b,"pow"); return; }
+    const cell=e.target.closest(".powcell");
+    if(cell&&powPick){ const id=powPick; powPick=null; powPut(id,cell.dataset.k,null); }
+  });
+  pl.addEventListener("pointerdown",e=>{
+    const b=e.target.closest(".hc"); if(!b||b.hidden) return;
+    tierDragStart(e,b.dataset.id,"pool",b,"pow");
+  });
+  renderPowBoard();
+}
+
 function freshTeam(){
   return {id:"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
-    name:"Tim baru",logo:null,players:[],history:[],at:Date.now()};
+    name:"Tim baru",logo:null,players:[],power:powBlank(),history:[],at:Date.now()};
 }
 function saveTeam(t){
   lsSave();
@@ -1572,7 +1762,7 @@ function renderTeamGrid(){
     if(s.form.length) mid.appendChild(formStrip(s.form,6));
     const cv=document.createElement("span"); cv.className="chev"; cv.textContent="›";
     c.append(lg,mid,cv);
-    c.onclick=()=>{ teamOpen=t.id; renderTeams();
+    c.onclick=()=>{ teamOpen=t.id; teamTab="stats"; renderTeams();
       const v=$("viewTeam"); if(v) v.scrollTop=0; };
     g.appendChild(c);
   });
@@ -1730,11 +1920,22 @@ function renderTeamDetail(t){
   top.append(idb,tiles);
   d.appendChild(top);
 
+  const tsw=document.createElement("div"); tsw.className="tsw";
+  [["stats","Statistik"],["pow","Hero power"]].forEach(([k,label])=>{
+    const b=document.createElement("button"); b.type="button"; b.className="pill sm";
+    if(teamTab===k) b.classList.add("on");
+    b.textContent=label;
+    b.onclick=()=>{ teamTab=k; renderTeams(); };
+    tsw.appendChild(b);
+  });
+  d.appendChild(tsw);
+  const dbody=document.createElement("div");
+
   /* -- dua kolom -- */
   const cols=document.createElement("div"); cols.className="dcols";
 
   /* roster */
-  const rs2=dsec("Roster","Role nyambungin pick per lane. Hero andalan disorot pas lagi draft lawan tim ini.");
+  const rs2=dsec("Roster","Role dipake buat nyambungin pick per lane.");
   const pl=document.createElement("div"); pl.className="plist";
   arr(t.players).forEach((p,i)=>{
     const r=document.createElement("div"); r.className="prow";
@@ -1752,35 +1953,6 @@ function renderTeamDetail(t){
     x.onclick=()=>{ t.players=arr(t.players); t.players.splice(i,1); saveTeam(t); renderTeams(); };
     r.append(pn,rl,x); pl.appendChild(r);
 
-    /* Hero andalan pemain ini. Diketik pake datalist, bukan dropdown 119
-       baris — pas lagi nyatat scouting, ngetik tiga huruf lebih cepet
-       daripada nyari di daftar. */
-    p.heroes=arr(p.heroes);
-    const hw=document.createElement("div"); hw.className="phero";
-    p.heroes.forEach((hid,hi)=>{
-      const hero=byId.get(hid); if(!hero) return;
-      const c=document.createElement("span"); c.className="hchip";
-      const av=portrait(hero); av.className="ph hcav"; c.appendChild(av);
-      c.appendChild(document.createTextNode(hero.name));
-      const d=document.createElement("button"); d.type="button"; d.className="hcx";
-      d.textContent="×"; d.title="Buang "+hero.name;
-      d.onclick=()=>{ p.heroes.splice(hi,1); saveTeam(t); renderTeams(); };
-      c.appendChild(d); hw.appendChild(c);
-    });
-    const add=document.createElement("input"); add.type="text"; add.className="hadd";
-    add.placeholder="+ hero andalan"; add.setAttribute("list","heroNames");
-    add.setAttribute("aria-label","Tambah hero andalan");
-    const take=()=>{
-      const q=add.value.trim().toLowerCase(); if(!q) return;
-      const hero=heroes.find(x=>x.name.toLowerCase()===q)
-              || heroes.find(x=>x.name.toLowerCase().startsWith(q));
-      if(!hero){ toast("Hero \""+add.value.trim()+"\" nggak ketemu."); return; }
-      if(p.heroes.includes(hero.id)){ toast(hero.name+" udah ada."); add.value=""; return; }
-      p.heroes.push(hero.id); add.value=""; saveTeam(t); renderTeams();
-    };
-    add.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); take(); } };
-    add.onchange=take;
-    hw.appendChild(add); pl.appendChild(hw);
   });
   if(!arr(t.players).length){
     const e=document.createElement("p"); e.className="gnone"; e.textContent="Belum ada pemain.";
@@ -1789,7 +1961,7 @@ function renderTeamDetail(t){
   rs2.appendChild(pl);
   const ap=document.createElement("button"); ap.className="pill sm"; ap.textContent="+ Pemain";
   ap.onclick=()=>{ t.players=arr(t.players); if(t.players.length>=8){ toast("Maks 8 pemain."); return; }
-    t.players.push({name:"",role:null,heroes:[]}); saveTeam(t); renderTeams(); };
+    t.players.push({name:"",role:null}); saveTeam(t); renderTeams(); };
   const apw=document.createElement("div"); apw.className="dsa"; apw.appendChild(ap);
   rs2.appendChild(apw);
   cols.appendChild(rs2);
@@ -1842,7 +2014,7 @@ function renderTeamDetail(t){
     cols.appendChild(sr);
   }
 
-  d.appendChild(cols);
+  dbody.appendChild(cols);
 
   /* -- riwayat seri -- */
   if(arr(t.history).length){
@@ -1946,7 +2118,7 @@ function renderTeamDetail(t){
       wrap.append(line,body); hist.appendChild(wrap);
     });
     shx.appendChild(hist);
-    d.appendChild(shx);
+    dbody.appendChild(shx);
   }
 
   /* -- kaki -- */
@@ -1968,7 +2140,14 @@ function renderTeamDetail(t){
     if(S.link){ if(S.link.t1===t.id) S.link.t1=null; if(S.link.t2===t.id) S.link.t2=null; queueSave(); }
     teamOpen=null; lsSave(); renderTeamList(); renderTeams(); toast(t.name+" dihapus.");
   };
-  f.append(sp,del); d.appendChild(f);
+  f.append(sp,del); dbody.appendChild(f);
+
+  /* Statistik sama papan hero power dipisah jadi dua section — dijadiin satu
+     halaman itu kepanjangan, dan dua-duanya dibuka buat alasan yang beda:
+     statistik pas lagi nyiapin, papan power pas lagi nyatet scouting. */
+  d.appendChild(dbody);
+  if(teamTab==="pow") renderPowSection(d,t);
+  dbody.hidden=teamTab!=="stats";
 }
 
 function renderTeamList(){
@@ -2823,9 +3002,29 @@ async function openTier(){
 
 /* ---- seret-taro: satu jalur buat mouse dan sentuh ---- */
 let tdrag=null;
+/* Mesin seret ini dipake DUA papan: tier list sama papan hero power punya
+   tim. Sengaja satu mesin, bukan dua salinan — bug yang dulu makan waktu di
+   sini (kartu yang diseret ikut kehitung, pointer capture, hantu yang
+   nggak nempel di kursor gara-gara zoom) kalau disalin bakal muncul lagi
+   satu-satu di salinan keduanya.
+
+   Tiap papan nyetor empat hal lewat DRAG_HOST: selector petak jatuhnya,
+   cara naro, cara balikin ke kolam, sama cara gambar ulang. */
+const DRAG_HOST={
+  tier:{sel:".tdrop", put:(id,k,at)=>tierPut(id,k,at),
+        toPool:id=>tierToPool(id), render:()=>renderTier(),
+        pick:id=>{ tierPick = tierPick===id ? null : id; renderTier(); }},
+  /* Didaftarin di sini, bukan dari modul papan power di atas. Modulnya
+     jalan duluan, jadi `DRAG_HOST.pow=...` di sana kena TDZ dan seluruh
+     script mati di situ. */
+  pow:{sel:".powcell", put:(id,k,at)=>powPut(id,k,at),
+       toPool:id=>powToPool(id), render:()=>renderPowBoard(),
+       pick:id=>{ powPick = powPick===id ? null : id; renderPowBoard(); }},
+};
+const dhost=()=>DRAG_HOST[(tdrag&&tdrag.host)||"tier"];
 function tierRowAt(x,y){
   const el=document.elementFromPoint(x,y);
-  return el?el.closest(".tdrop"):null;
+  return el?el.closest(dhost().sel):null;
 }
 /* Di mana hero yang lagi diseret bakal mendarat.
 
@@ -2860,12 +3059,12 @@ function placeMarker(drop,x,y){
   if(i>=kids.length) drop.appendChild(tmark);
   else drop.insertBefore(tmark,kids[i]);
 }
-function tierDragStart(e,id,from,el){
+function tierDragStart(e,id,from,el,host){
   if(e.button!==undefined&&e.button!==0) return;
   /* src harus kartunya sendiri, bukan wadahnya — dulu kepasang currentTarget
      (kolam atau daftar baris), jadi kartu yang diseret nggak pernah
      kekecualiin pas ngitung posisi, dan hantu-nya ngeklon seluruh kolam. */
-  tdrag={id,from,x0:e.clientX,y0:e.clientY,live:false,ghost:null,src:el};
+  tdrag={id,from,x0:e.clientX,y0:e.clientY,live:false,ghost:null,src:el,host:host||"tier"};
   /* tangkep pointernya: kalau nggak, geser cepat bikin pointer keluar dari
      elemen dan sisa gerakannya ilang — seretan berasa "nolak" */
   try{ el.setPointerCapture(e.pointerId); }catch(_){}
@@ -2899,17 +3098,18 @@ function tierDragEnd(e){
   document.body.classList.remove("tdragon");
   if(d.ghost) d.ghost.remove();
   if(d.src) d.src.classList.remove("tdragging");
+  const H=DRAG_HOST[d.host]||DRAG_HOST.tier;
   if(!d.live){                       /* nggak digeser = klik biasa */
-    if(d.from==="pool"){ tierPick = tierPick===d.id ? null : d.id; renderTier(); }
-    else tierToPool(d.id);
+    if(d.from==="pool") H.pick(d.id); else H.toPool(d.id);
     return;
   }
-  const drop=tierRowAt(e.clientX,e.clientY);
+  const el=document.elementFromPoint(e.clientX,e.clientY);
+  const drop=el?el.closest(H.sel):null;
   const at=drop?tierInsertIndex(drop,e.clientX,e.clientY,d.src):-1;
   clearMarker();
-  if(drop) tierPut(d.id,drop.dataset.k,at);
-  else if(d.from!=="pool") tierToPool(d.id);   /* dilepas di luar baris = balik ke kolam */
-  else renderTier();
+  if(drop) H.put(d.id,drop.dataset.k,at);
+  else if(d.from!=="pool") H.toPool(d.id);     /* dilepas di luar petak = balik ke kolam */
+  else H.render();
 }
 document.addEventListener("pointermove",tierDragMove,{passive:false});
 document.addEventListener("pointerup",tierDragEnd);
@@ -3640,13 +3840,18 @@ function poolPaint(){
     /* Tanda hero andalan cuma ditaruh di kolom LAWAN. Di kolom kita nggak
        ada artinya — yang mau dijawab itu "hero ini bahaya kalau kebuka buat
        mereka", bukan "kita bisa pake ini". */
-    const aces=(side==="theirs"&&!locked)?pw.get(id):null;
+    /* Nilai power cuma ditaruh di kolom LAWAN. Di kolom kita nggak ada
+       artinya — yang mau dijawab itu "hero ini bahaya kalau kebuka buat
+       mereka", atau justru "aman, mereka jelek pake ini". */
+    const grade=(side==="theirs"&&!locked)?pw.get(id):null;
     let pb=b.querySelector(".ppow");
-    if(aces&&aces.length){
+    if(grade&&POW_MARK[grade]){
       if(!pb){ pb=document.createElement("span"); pb.className="ppow"; b.appendChild(pb); }
-      pb.textContent=(aces[0].match(/[A-Za-z0-9]/)||["P"])[0].toUpperCase();
-      b.title+=" · andalan "+aces.join(", ");
+      pb.textContent=POW_MARK[grade][0];
+      pb.className="ppow pg-"+grade;
+      b.title+=" · "+POW_MARK[grade][1];
     }else if(pb) pb.remove();
+    b.classList.toggle("p-pow",grade==="power");
   });
   POOL_SIDES.forEach(([side])=>{
     const nm2=$("poolBoard").querySelector('.pname[data-side="'+side+'"]');
@@ -3707,17 +3912,15 @@ function foeTeam(){
       || teams.find(t=>teamKey(t.name).startsWith(q)&&q.length>=3)
       || null;
 }
-/* heroId -> daftar nama pemain yang jago pake dia */
+/* heroId -> nilai dari papan power tim itu ("power" / "great" / "trash") */
+const POW_MARK={power:["P","Hero power mereka"],great:["G","Mereka bagus pake ini"],
+                trash:["T","Mereka lemah pake ini"]};
 function foePower(){
   const out=new Map(), t=foeTeam();
-  if(!t) return out;
-  arr(t.players).forEach(pl=>{
-    arr(pl.heroes).forEach(id=>{
-      if(!out.has(id)) out.set(id,[]);
-      const nm=(pl.name||"").trim();
-      out.get(id).push(nm?nm+(pl.role?" ("+LN[pl.role]+")":""):"pemain tanpa nama");
-    });
-  });
+  if(!t||!t.power) return out;
+  LANES.forEach(l=>POW_DEF.forEach(([k])=>{
+    arr(t.power[l]&&t.power[l][k]).forEach(id=>out.set(id,k));
+  }));
   return out;
 }
 function poolSideP(gm,side){ return gm.log.filter(e=>e.s===side&&e.ph[0]==="p").map(e=>e.id); }

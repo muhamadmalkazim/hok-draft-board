@@ -20,12 +20,6 @@
    semua function expression yang cuma disimpen, karena itu jalannya nanti —
    waktu semua deklarasi udah kelewat. Itu pola yang sah dan dipake di mana-
    mana di app ini. */
-const path=require("path");
-/* node_modules bisa ada di sebelah gate ini (repo) atau di cwd (scratchpad) */
-for(const d of [__dirname, path.join(__dirname,".."), process.cwd()]){
-  const p=path.join(d,"node_modules");
-  try{ if(require("fs").existsSync(p)&&!module.paths.includes(p)) module.paths.unshift(p); }catch(e){}
-}
 const fs=require("fs"), acorn=require("acorn"), walk=require("acorn-walk");
 const file=process.argv[2];
 const src=fs.readFileSync(file,"utf8");
@@ -97,7 +91,34 @@ function eachSyncCall(node,hit){
   }
 }
 const bad=[];
+/* Rujukan LANGSUNG ke binding yang deklarasinya masih di bawah — nggak lewat
+   panggilan fungsi sama sekali. Ini yang kelewat waktu `DRAG_HOST.pow={...}`
+   ditaruh di modul yang jalan sebelum `const DRAG_HOST` dideklarasiin:
+   seluruh script mati di baris itu, dan gate ini diem aja karena dia cuma
+   ngikutin panggilan fungsi. */
+function eachSyncRef(node,hit){
+  if(!node||typeof node.type!=="string") return;
+  if(FNODE.has(node.type)) return;                 /* badannya jalan nanti */
+  if(node.type==="Identifier"){ hit(node); return; }
+  if(node.type==="MemberExpression"&&!node.computed){ eachSyncRef(node.object,hit); return; }
+  if(node.type==="Property"&&!node.computed){ eachSyncRef(node.value,hit); return; }
+  for(const k in node){
+    if(k==="loc"||k==="range"||k==="start"||k==="end"||k==="type") continue;
+    const v=node[k];
+    if(Array.isArray(v)) v.forEach(c=>c&&typeof c.type==="string"&&eachSyncRef(c,hit));
+    else if(v&&typeof v.type==="string") eachSyncRef(v,hit);
+  }
+}
 for(const st of ast.body){
+  /* deklarasinya sendiri nggak diitung: `const A=1, B=A` itu sah */
+  if(st.type!=="VariableDeclaration"&&st.type!=="FunctionDeclaration"){
+    eachSyncRef(st,n=>{
+      const decl=tdz.get(n.name);
+      if(decl!==undefined&&decl>n.start)
+        bad.push({call:"(langsung)",name:n.name,via:"(tingkat atas)",
+          at:lineOf(n.start),declAt:lineOf(decl)});
+    });
+  }
   eachSyncCall(st,n=>{
     if(n.callee.type!=="Identifier") return;
     if(DEFER.has(n.callee.name)) return;
@@ -115,8 +136,10 @@ if(bad.length){
   console.log("TDZ: let/const tingkat atas kepake sebelum deklarasinya jalan\n");
   for(const b of bad){
     const k=b.name+"@"+b.at; if(seen.has(k)) continue; seen.add(k);
-    console.log(`  baris ${b.at}: ${b.call}() -> ${b.via}() nyentuh '${b.name}', `
-      +`padahal deklarasinya baru di baris ${b.declAt}`);
+    console.log(b.call==="(langsung)"
+      ? `  baris ${b.at}: '${b.name}' kepake langsung, padahal deklarasinya baru di baris ${b.declAt}`
+      : `  baris ${b.at}: ${b.call}() -> ${b.via}() nyentuh '${b.name}', `
+        +`padahal deklarasinya baru di baris ${b.declAt}`);
   }
   console.log("\n  Pindahin deklarasinya ke ATAS panggilan itu.");
   process.exit(1);

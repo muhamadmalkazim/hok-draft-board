@@ -42,11 +42,11 @@ const map=await p.evaluate(async()=>{
   setView("board"); renderWhiteboard();
   await new Promise(r=>setTimeout(r,500));
   const i=document.querySelector("#boardBgEl img");
-  return {has:!!i, src:(i&&i.src||"").slice(0,24), ar:+(curBoard.ar||0).toFixed(3),
+  return {has:!!i, src:(i&&i.src||"").slice(0,24), ar:+(curBoard.ar||0).toFixed(4), want:+MAP_AR.toFixed(4),
     uploadBtn:!!document.getElementById("boardBg"), fileInput:!!document.getElementById("fileBg")};
 });
 ok("papan baru langsung ada map-nya", map.has&&/^data:image\/webp/.test(map.src), JSON.stringify(map));
-ok("rasio papan ngikut map", Math.abs(map.ar-1400/799)<0.01, map.ar);
+ok("rasio papan ngikut map", Math.abs(map.ar-map.want)<0.001, map.ar+" vs "+map.want);
 ok("tombol upload map udah ga ada", !map.uploadBtn&&!map.fileInput, JSON.stringify(map));
 
 // ===== 2. per-game board, auto-filled =====
