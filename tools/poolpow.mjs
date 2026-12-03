@@ -91,7 +91,7 @@ const look=await p.evaluate(fx=>{
 ok("tiga nilai tiga kelas beda",
    look.p==="pw-power"&&look.g==="pw-great"&&look.t==="pw-trash", JSON.stringify(look));
 /* dua-duanya gerak, tapi geraknya HARUS beda — itu yang bikin nggak ketuker */
-ok("POWER berkobar + berkedip", /powblaze/.test(look.animP)&&/powflick/.test(look.animP), look.animP);
+ok("POWER berpendar muter warna", /powblaze/.test(look.animP), look.animP);
 ok("GREAT bernapas, bukan berkobar",
    look.animG==="greatbreath"&&!/blaze|flick/.test(look.animG), look.animG);
 ok("gerak POWER beda dari gerak GREAT", look.animP!==look.animG);

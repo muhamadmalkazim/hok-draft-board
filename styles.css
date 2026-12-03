@@ -1451,82 +1451,51 @@ body.ddon{cursor:grabbing;user-select:none}
 .ppow.pg-trash{background:#6b7280}
 
 /* ══════ tanda power di pool lawan ══════
-   Tiga nilai, tiga gerak yang beda — dan bedanya sengaja di GERAKnya, bukan
-   cuma di warnanya. Warna doang gampang ketuker pas lagi buru-buru.
+   Tiga nilai, tiga gerak beda — bedanya sengaja di GERAK, bukan cuma di
+   warna. Warna doang gampang ketuker pas lagi buru-buru.
 
-     POWER  kobaran meluap, warnanya muter. Ini yang harus kelihatan dari
-            ujung mata pas lagi mikir ban.
-     GREAT  merah tetap, napas naik-turun. Bukan cincin, bukan api —
-            cuma denyut, jadi nggak pernah ketuker sama POWER.
+     POWER  pendar muter warna. Dulu radiusnya 60px dan itu kelewatan:
+            cahayanya nyiprat ke petak sebelahnya sampe hero lain susah
+            kebaca. Sekarang mentok ~18px — masih kelihatan dari ujung mata,
+            tapi berhenti di petaknya sendiri.
+     GREAT  merah di SEKELILING petaknya, portretnya nggak disentuh. Dulu
+            merahnya diguyur ke heronya dan itu nyaru sama hero keban —
+            ban juga merah. Sekarang heronya tetap warna asli, yang merah
+            cuma pinggirannya.
      TRASH  diredupin, diem. Ini kabar BAGUS buat kita, jangan dibikin
             kelihatan kayak bahaya.
 
-   Kobarannya pakai box-shadow berlapis, bukan elemen anak: petaknya
-   overflow:hidden, jadi anak apa pun bakal kepotong di tepi dan nggak bisa
-   "meluap". box-shadow nggak kena kliping itu. */
+   Dipasang pakai box-shadow, bukan elemen anak: petaknya overflow:hidden,
+   jadi anak apa pun kepotong di tepi. box-shadow nggak kena kliping itu. */
 @keyframes powblaze{
-  0%{box-shadow:
-      inset 0 0 0 2px #ff5a2e, 0 0 6px 1px #ff5a2e,
-      0 0 17px 5px rgba(255,120,30,.95), 0 0 34px 13px rgba(255,180,40,.7),
-      0 0 60px 24px rgba(255,90,20,.42)}
-  20%{box-shadow:
-      inset 0 0 0 2px #ffd23f, 0 0 6px 1px #ffd23f,
-      0 0 17px 5px rgba(255,210,63,.95), 0 0 34px 13px rgba(255,160,40,.7),
-      0 0 60px 24px rgba(255,200,40,.42)}
-  40%{box-shadow:
-      inset 0 0 0 2px #ff3df0, 0 0 6px 1px #ff3df0,
-      0 0 17px 5px rgba(255,61,240,.95), 0 0 34px 13px rgba(190,60,255,.7),
-      0 0 60px 24px rgba(255,61,240,.42)}
-  60%{box-shadow:
-      inset 0 0 0 2px #7b5cff, 0 0 6px 1px #7b5cff,
-      0 0 17px 5px rgba(123,92,255,.95), 0 0 34px 13px rgba(90,140,255,.7),
-      0 0 60px 24px rgba(123,92,255,.42)}
-  80%{box-shadow:
-      inset 0 0 0 2px #2ff0d0, 0 0 6px 1px #2ff0d0,
-      0 0 17px 5px rgba(47,240,208,.95), 0 0 34px 13px rgba(60,200,255,.7),
-      0 0 60px 24px rgba(47,240,208,.42)}
-  100%{box-shadow:
-      inset 0 0 0 2px #ff5a2e, 0 0 6px 1px #ff5a2e,
-      0 0 17px 5px rgba(255,120,30,.95), 0 0 34px 13px rgba(255,180,40,.7),
-      0 0 60px 24px rgba(255,90,20,.42)}
+  0%  {box-shadow:inset 0 0 0 2px #ff8a2e, 0 0 6px 1px rgba(255,138,46,.8),  0 0 15px 4px rgba(255,138,46,.4)}
+  25% {box-shadow:inset 0 0 0 2px #ffd23f, 0 0 6px 1px rgba(255,210,63,.8),  0 0 15px 4px rgba(255,210,63,.4)}
+  50% {box-shadow:inset 0 0 0 2px #ff3df0, 0 0 6px 1px rgba(255,61,240,.8),  0 0 15px 4px rgba(255,61,240,.4)}
+  75% {box-shadow:inset 0 0 0 2px #7b5cff, 0 0 6px 1px rgba(123,92,255,.8),  0 0 15px 4px rgba(123,92,255,.4)}
+  100%{box-shadow:inset 0 0 0 2px #ff8a2e, 0 0 6px 1px rgba(255,138,46,.8),  0 0 15px 4px rgba(255,138,46,.4)}
 }
-/* kobarannya berkedip halus — api nggak pernah rata besarnya */
-@keyframes powflick{
-  0%,100%{transform:scale(1)}
-  30%    {transform:scale(1.07)}
-  55%    {transform:scale(1.02)}
-  80%    {transform:scale(1.06)}
-}
-.pt.pw-power{animation:powblaze 4.2s linear infinite, powflick 1.7s ease-in-out infinite;
-  position:relative;z-index:6}
-.pt.pw-power:hover{transform:none}
-.pt.pw-power .ph{filter:saturate(1.3) brightness(1.1)}
+/* Merah sengaja nggak masuk siklus POWER. Kalau ikut, di frame itu POWER
+   kelihatan persis kayak GREAT — dan dua-duanya beda artinya. */
+.pt.pw-power{animation:powblaze 4s linear infinite;position:relative;z-index:4}
+.pt.pw-power .ph{filter:saturate(1.15)}
 
-/* GREAT: merahnya tetap, yang naik-turun cuma pekatnya. Nggak bercincin dan
-   nggak berkobar, jadi di frame mana pun nggak ketuker sama POWER.
-
-   Merahnya dipasang sebagai lapisan DI ATAS portretnya, bukan sebagai
-   background petaknya. Portretnya nutup seluruh petak, jadi background di
-   belakangnya cuma keintip lewat sisa transparansi — di petak 35px itu
-   nyaris nggak kelihatan, dan tandanya kebaca cuma sebagai huruf. */
+/* GREAT: merah mengelilingi, bukan menutupi. Yang naik-turun cuma
+   pekatnya — portretnya tetap warna aslinya, jadi nggak pernah ketuker
+   sama hero keban yang kotaknya diisi merah penuh. */
 @keyframes greatbreath{
-  0%,100%{opacity:.26}
-  50%    {opacity:.66}
+  0%,100%{box-shadow:inset 0 0 0 2px rgba(224,52,43,.75), 0 0 5px 1px rgba(224,52,43,.35)}
+  50%    {box-shadow:inset 0 0 0 2px #ff4a3d,             0 0 12px 3px rgba(224,52,43,.7)}
 }
-.pt.pw-great{box-shadow:var(--lift-sm);z-index:3}
-.pt.pw-great::after{content:"";position:absolute;inset:0;z-index:2;
-  pointer-events:none;border-radius:inherit;background:#e0342b;
-  animation:greatbreath 1.9s ease-in-out infinite}
-.pt.pw-great .ph{filter:saturate(1.15)}
+.pt.pw-great{animation:greatbreath 2.1s ease-in-out infinite;z-index:3}
 
 .pt.pw-trash{opacity:.72}
 .pt.pw-trash .ph{filter:grayscale(.55)}
 
 /* Nggak semua orang betah sama gerak. Yang ilang geraknya, bukan infonya:
-   badge P/G/T-nya tetep ada, dan POWER tetep berpendar — cuma diem. */
+   badge P/G/T tetep ada, dan dua-duanya tetep berpendar — cuma diem. */
 @media (prefers-reduced-motion:reduce){
   .pt.pw-power{animation:none;
-    box-shadow:inset 0 0 0 2px #ff5a2e,0 0 16px 5px rgba(255,120,30,.8),
-               0 0 34px 13px rgba(190,60,255,.45)}
-  .pt.pw-great::after{animation:none;opacity:.42}
+    box-shadow:inset 0 0 0 2px #b96cff,0 0 12px 3px rgba(185,108,255,.55)}
+  .pt.pw-great{animation:none;
+    box-shadow:inset 0 0 0 2px #e0342b,0 0 9px 2px rgba(224,52,43,.5)}
 }

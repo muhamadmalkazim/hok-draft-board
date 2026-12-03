@@ -80,8 +80,24 @@ const vis=await p.evaluate(id=>{
   const e=document.querySelector(`.poolblk[data-side="mine"] .pt[data-id="${id}"]`);
   const a=getComputedStyle(e,"::after");
   return {anim:a.animationName,bg:a.backgroundColor,content:a.content};},fx.usG);
-ok("GREAT punya lapisan merah di atas portret",
-   vis.anim==="greatbreath"&&/224, *52, *43|rgb/.test(vis.bg), JSON.stringify(vis));
+/* dua hal yang diminta: pendar POWER nggak boleh nyiprat jauh, dan merah
+   GREAT harus di PINGGIR — bukan diguyur ke portretnya, biar nggak nyaru
+   sama hero keban yang kotaknya merah penuh */
+const look2=await p.evaluate(({g,pz})=>{
+  /* cuma token yang berakhiran px — kalau nggak, angka di rgb() ikut
+     kebaca sebagai ukuran dan hasilnya ngaco */
+  const px=s=>[...s.matchAll(/(-?[\d.]+)px/g)].map(m=>Math.abs(parseFloat(m[1])));
+  const gel=document.querySelector(`.poolblk[data-side="mine"] .pt[data-id="${g}"]`);
+  const pel=document.querySelector(`.poolblk[data-side="mine"] .pt[data-id="${pz}"]`);
+  const ban=document.createElement("div");
+  return {gAnim:getComputedStyle(gel).animationName,
+    gAfter:getComputedStyle(gel,"::after").content,
+    gHero:getComputedStyle(gel.querySelector(".ph")).filter,
+    pShadow:getComputedStyle(pel).boxShadow,
+    pSpread:Math.max(0,...px(getComputedStyle(pel).boxShadow))};},{g:fx.usG,pz:fx.usP});
+ok("GREAT masih bernapas", look2.gAnim==="greatbreath", look2.gAnim);
+ok("GREAT ga nutupin portret lagi", look2.gAfter==="none", look2.gAfter);
+ok("pendar POWER ga nyiprat jauh (<=24px)", look2.pSpread<=24, look2.pSpread+"px");
 
 ok("ga ada error JS", errs.length===0, errs.slice(0,3).join(" | "));
 console.log(T.every(Boolean)?"\n>>> SEMUA LULUS":`\n>>> ${T.filter(x=>!x).length} GAGAL`);
