@@ -1189,8 +1189,8 @@ body.ddon{cursor:grabbing;user-select:none}
 .poolrow{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;
   align-items:start;padding:6px 0;min-width:0}
 .poolrow+.poolrow{box-shadow:inset 0 1px 0 var(--sunk)}
-.plane{font-size:9.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;
-  color:var(--ink-dim);opacity:.7;padding-top:11px;text-align:right}
+.plane{font-size:9.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--lc,var(--ink-dim));padding-top:12px;text-align:right}
 .ptiles{display:flex;flex-wrap:wrap;gap:5px;min-width:0}
 
 .pt{position:relative;width:52px;height:52px;padding:0;border:0;border-radius:11px;
@@ -1281,21 +1281,14 @@ body.ddon{cursor:grabbing;user-select:none}
 /* ---- saran + badge prioritas (Draft Pool) ----
    Badge, bukan cincin nyala. Dengan 238 petak di layar, apa pun yang
    "berkelap-kelip" bikin halamannya jadi bubur warna. */
-/* Tiga sinyal, tiga saluran yang nggak rebutan tempat:
-     cincin  = yang actionable SEKARANG (counter merah / combo biru)
-     bintang = sifat tetap hero itu (prioritas), nempel di pojok kiri atas
-     badge   = angkanya, pojok kanan bawah
-   Versi sebelumnya ketipisan — cincin 2px sama segitiga 13px nggak kebaca
-   di petak 31px. Sekarang cincinnya 3px plus glow, dan bintangnya bulatan
-   isi, bukan segitiga. */
-.pt.p-prio::before{content:"\2605";position:absolute;left:-1px;top:-1px;z-index:4;
-  width:17px;height:17px;border-radius:50%;background:var(--prio);color:#2a1f00;
-  font-size:10px;line-height:17px;text-align:center;font-weight:900;
-  box-shadow:0 1px 4px rgba(0,0,0,.5)}
-.pt.p-prio{box-shadow:var(--lift-sm),inset 0 0 0 2px var(--prio)}
+/* Dua saluran yang nggak rebutan tempat:
+     cincin = counter/combo, yang actionable sekarang
+     badge  = angkanya, pojok kanan bawah
+   Bintang prioritas dulu nempati pojok kiri atas; dicabut karena prioritas
+   itu universal, sedangkan sekarang yang dipake prioritas PER TIM — dan itu
+   udah punya salurannya sendiri di pojok kanan atas. */
 .pt.p-c{box-shadow:inset 0 0 0 3px #e03a2f,0 0 0 2px rgba(224,58,47,.33),var(--lift-sm)}
 .pt.p-k{box-shadow:inset 0 0 0 3px #3b86d6,0 0 0 2px rgba(59,134,214,.33),var(--lift-sm)}
-.pt.p-c.p-prio,.pt.p-k.p-prio{}
 .ptag{position:absolute;right:-1px;bottom:-1px;z-index:4;min-width:19px;height:18px;
   padding:0 4px;border-radius:7px 0 9px 0;font-size:11px;font-weight:900;line-height:18px;
   text-align:center;color:#fff;letter-spacing:.01em;
@@ -1399,7 +1392,6 @@ body.ddon{cursor:grabbing;user-select:none}
   border-radius:0 9px 0 7px;background:#8b5cf6;color:#fff;font-size:9.5px;
   font-weight:900;line-height:17px;text-align:center;
   box-shadow:-1px 1px 4px rgba(0,0,0,.5)}
-.pt.p-pow{box-shadow:inset 0 0 0 3px #8b5cf6,0 0 0 2px rgba(139,92,246,.3),var(--lift-sm)}
 
 /* ikon papan di tiap kartu game */
 .hboard{flex:0 0 auto;width:24px;height:24px;padding:0;border:0;border-radius:8px;
@@ -1419,13 +1411,34 @@ body.ddon{cursor:grabbing;user-select:none}
 .powrow{display:grid;grid-template-columns:62px repeat(3,minmax(0,1fr));gap:7px;
   align-items:stretch}
 .powhead{align-items:end}
-.powh{font-size:9.5px;font-weight:900;letter-spacing:.15em;padding:0 0 2px 4px}
-.powlane{display:flex;align-items:center;justify-content:flex-end;padding-right:4px;
-  font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;
-  color:var(--ink-dim)}
+/* Tiga nilai, tiga perlakuan beda — biar ketiganya nggak kelihatan sama
+   dan matanya langsung tau kolom mana yang lagi dibaca. */
+.powh{font-size:9.5px;font-weight:900;letter-spacing:.15em;padding:4px 11px;
+  border-radius:999px;justify-self:start;margin-bottom:3px}
+.ph-power{color:#fff;background:linear-gradient(100deg,#8b5cf6,#d946a6);
+  box-shadow:0 2px 10px rgba(139,92,246,.45)}
+.ph-great{color:#fff;background:#d2322b;box-shadow:0 2px 8px rgba(210,50,43,.38)}
+.ph-trash{color:var(--ink-dim);background:transparent;
+  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink-dim) 45%,transparent);
+  letter-spacing:.2em}
+/* Label lane dikasih warna sendiri-sendiri — sebelumnya cuma teks abu dan
+   lima baris itu kelihatan sama semua, susah dilompatin mata. */
+.powlane{display:flex;align-items:center;justify-content:center;
+  font-size:9.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;
+  color:#fff;background:var(--lc);border-radius:10px;padding:0 6px;
+  box-shadow:var(--lift-sm)}
 .powcell{min-height:58px;border-radius:13px;background:var(--sunk);
-  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pc) 26%,transparent);
-  padding:6px;display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start}
+  padding:6px;display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start;
+  position:relative}
+/* strip tipis warna lane di tepi kiri tiap petak — nyambungin baris ke
+   labelnya tanpa ngewarnain seluruh petaknya */
+.powcell::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;
+  border-radius:0 3px 3px 0;background:var(--lc);opacity:.5}
+.pc-power{box-shadow:inset 0 0 0 1.5px rgba(139,92,246,.4),
+  inset 0 0 22px rgba(139,92,246,.09)}
+.pc-great{box-shadow:inset 0 0 0 1.5px rgba(210,50,43,.34)}
+.pc-trash{background:transparent;
+  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink-dim) 22%,transparent)}
 .powcell.over{box-shadow:inset 0 0 0 2.5px var(--pc)}
 .powcell .tempty{font-size:11px;color:var(--ink-dim);opacity:.6;align-self:center;
   padding:0 4px}
@@ -1434,5 +1447,34 @@ body.ddon{cursor:grabbing;user-select:none}
 
 /* nilai power di pool lawan pas lagi draft */
 .ppow.pg-power{background:#8b5cf6}
-.ppow.pg-great{background:#3b86d6}
+.ppow.pg-great{background:#d2322b}
 .ppow.pg-trash{background:#6b7280}
+
+/* ══════ tanda power di pool lawan ══════
+   Tiga nilai, tiga kekuatan sinyal yang beda — dan itu disengaja:
+     POWER  nyala jalan, ganti-ganti warna. Ini yang harus kelihatan dari
+            ujung mata pas lagi mikir ban.
+     GREAT  merah diam. Perlu dilihat, nggak perlu teriak.
+     TRASH  abu redup. Ini kabar BAGUS buat kita, jadi jangan dibikin
+            kelihatan kayak bahaya. */
+@keyframes powglow{
+  0%  {box-shadow:inset 0 0 0 3px #8b5cf6, 0 0 0 2px rgba(139,92,246,.45), 0 0 13px 2px rgba(139,92,246,.6)}
+  25% {box-shadow:inset 0 0 0 3px #e0484d, 0 0 0 2px rgba(224,72,77,.45),  0 0 13px 2px rgba(224,72,77,.6)}
+  50% {box-shadow:inset 0 0 0 3px #e8a33f, 0 0 0 2px rgba(232,163,63,.45), 0 0 13px 2px rgba(232,163,63,.6)}
+  75% {box-shadow:inset 0 0 0 3px #3fd1c7, 0 0 0 2px rgba(63,209,199,.45), 0 0 13px 2px rgba(63,209,199,.6)}
+  100%{box-shadow:inset 0 0 0 3px #8b5cf6, 0 0 0 2px rgba(139,92,246,.45), 0 0 13px 2px rgba(139,92,246,.6)}
+}
+.pt.pw-power{animation:powglow 3.4s linear infinite;z-index:2}
+/* GREAT sengaja nggak pake cincin. Cincin itu punya POWER, dan animasinya
+   lewat fase merah — kalau GREAT juga bercincin merah, di frame itu dua-duanya
+   kelihatan sama. Jadi: cincin = POWER, guyuran merah = GREAT. */
+.pt.pw-great{box-shadow:var(--lift-sm);background:#d2322b}
+.pt.pw-great .ph{opacity:.78}
+.pt.pw-trash{opacity:.72}
+.pt.pw-trash .ph{filter:grayscale(.55)}
+/* nggak semua orang betah sama animasi; ini nggak ngilangin infonya,
+   cuma ngediemin — badge P-nya tetep ada */
+@media (prefers-reduced-motion:reduce){
+  .pt.pw-power{animation:none;
+    box-shadow:inset 0 0 0 3px #8b5cf6,0 0 0 2px rgba(139,92,246,.4),var(--lift-sm)}
+}

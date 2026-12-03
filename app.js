@@ -49,6 +49,11 @@ const ROSTER = [
 
 const LANES=["clash","jungle","mid","farm","roam"];
 const LN={clash:"Clash",jungle:"Jungle",mid:"Mid",farm:"Farm",roam:"Roam"};
+/* Satu sumber warna lane, dipake papan power sama label lane di pool.
+   Ditaruh di sini biar nggak kesebar jadi angka hex di tiga tempat yang
+   nanti beda sendiri-sendiri. */
+const LANE_COL={clash:"#e0893f",jungle:"#4fb06a",mid:"#4d8fd6",
+                farm:"#d9c441",roam:"#b06ad6"};
 const DMGN={physical:"Fisik",magic:"Magis"};
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -1601,18 +1606,20 @@ function renderPowGrid(){
   const d=powOf(powTeam);
   const head=document.createElement("div"); head.className="powrow powhead";
   head.appendChild(document.createElement("span"));
-  POW_DEF.forEach(([k,label,col])=>{
-    const c=document.createElement("span"); c.className="powh";
-    c.textContent=label; c.style.color=col; head.appendChild(c);
+  POW_DEF.forEach(([k,label])=>{
+    const c=document.createElement("span"); c.className="powh ph-"+k;
+    c.textContent=label; head.appendChild(c);
   });
   box.appendChild(head);
   LANES.forEach(l=>{
     const row=document.createElement("div"); row.className="powrow";
     const lab=document.createElement("div"); lab.className="powlane"; lab.textContent=LN[l];
+    lab.style.setProperty("--lc",LANE_COL[l]||"var(--ink-dim)");
     row.appendChild(lab);
     POW_DEF.forEach(([k,label,col])=>{
-      const cell=document.createElement("div"); cell.className="tdrop powcell";
+      const cell=document.createElement("div"); cell.className="tdrop powcell pc-"+k;
       cell.dataset.k=l+":"+k; cell.style.setProperty("--pc",col);
+      cell.style.setProperty("--lc",LANE_COL[l]||col);
       arr(d[l][k]).forEach(id=>{ const h=byId.get(id); if(h) cell.appendChild(powChip(h)); });
       if(!cell.children.length){
         const e=document.createElement("span"); e.className="tempty";
@@ -3759,6 +3766,7 @@ function poolBuild(){
     LANES.forEach(l=>{
       const row=document.createElement("div"); row.className="poolrow";
       const lab=document.createElement("span"); lab.className="plane"; lab.textContent=LN[l];
+      lab.style.setProperty("--lc",LANE_COL[l]||"var(--ink-dim)");
       const wrap=document.createElement("div"); wrap.className="ptiles";
       poolLane(l).forEach(h=>{
         const b=document.createElement("button"); b.type="button"; b.className="pt";
@@ -3836,7 +3844,6 @@ function poolPaint(){
     }else if(tag) tag.remove();
     b.classList.toggle("p-c",!!c);
     b.classList.toggle("p-k",!c&&!!kk);
-    b.classList.toggle("p-prio",!!(byId.get(id)||{}).prio&&!locked);
     /* Tanda hero andalan cuma ditaruh di kolom LAWAN. Di kolom kita nggak
        ada artinya — yang mau dijawab itu "hero ini bahaya kalau kebuka buat
        mereka", bukan "kita bisa pake ini". */
@@ -3851,7 +3858,7 @@ function poolPaint(){
       pb.className="ppow pg-"+grade;
       b.title+=" · "+POW_MARK[grade][1];
     }else if(pb) pb.remove();
-    b.classList.toggle("p-pow",grade==="power");
+    POW_DEF.forEach(([k])=>b.classList.toggle("pw-"+k,grade===k));
   });
   POOL_SIDES.forEach(([side])=>{
     const nm2=$("poolBoard").querySelector('.pname[data-side="'+side+'"]');

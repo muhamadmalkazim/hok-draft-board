@@ -76,6 +76,20 @@ const mark=id=>p.evaluate(i=>{
     title:(document.querySelector(`.poolblk[data-side="theirs"] .pt[data-id="${i}"]`)||{}).title||""};},id);
 let m=await mark(fx.jg[0]);
 ok("POWER ketandain P ungu di kolom lawan", m.right==="P:pg-power", JSON.stringify(m));
+// the three grades must look different, not just carry different letters
+const look=await p.evaluate(fx=>{
+  const c=(i)=>{const e=document.querySelector(`.poolblk[data-side="theirs"] .pt[data-id="${i}"]`);
+    return e?[...e.classList].filter(x=>x.startsWith("pw-")).join(""):"?";};
+  const anim=i=>{const e=document.querySelector(`.poolblk[data-side="theirs"] .pt[data-id="${i}"]`);
+    return e?getComputedStyle(e).animationName:"?";};
+  return {p:c(fx.jg[0]),g:c(fx.jg[1]),t:c(fx.jg[2]),
+          animP:anim(fx.jg[0]),animG:anim(fx.jg[1])};},fx);
+ok("tiga nilai tiga kelas beda",
+   look.p==="pw-power"&&look.g==="pw-great"&&look.t==="pw-trash", JSON.stringify(look));
+ok("POWER nyala jalan, GREAT diem", look.animP==="powglow"&&look.animG==="none",
+   look.animP+" / "+look.animG);
+ok("prioritas ga ditandain lagi di pool",
+   (await p.evaluate(()=>document.querySelectorAll(".pt.p-prio").length))===0);
 ok("kolom kita bersih", m.left==="", m.left);
 ok("tooltip jelasin artinya", /Hero power mereka/.test(m.title), m.title);
 ok("GREAT ketandain G", (await mark(fx.jg[1])).right==="G:pg-great");
