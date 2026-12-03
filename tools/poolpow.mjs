@@ -66,7 +66,7 @@ await p.evaluate(fx=>{
   t.power=powBlank();
   t.power.jungle.power=[fx.jg[0]]; t.power.jungle.great=[fx.jg[1]];
   t.power.jungle.trash=[fx.jg[2]]; saveTeam(t);
-  setView("pool"); poolSheet=poolBlank(); poolSheet.vs="HYVE"; poolRender();},fx);
+  setView("pool"); poolSheet=poolBlank(); poolSetFirst("mine"); poolSheet.vs="HYVE"; poolRender();},fx);
 await p.waitForTimeout(700);
 const mark=id=>p.evaluate(i=>{
   const q=s=>{const e=document.querySelector(`.poolblk[data-side="${s}"] .pt[data-id="${i}"]`);
@@ -83,11 +83,15 @@ const look=await p.evaluate(fx=>{
   const anim=i=>{const e=document.querySelector(`.poolblk[data-side="theirs"] .pt[data-id="${i}"]`);
     return e?getComputedStyle(e).animationName:"?";};
   return {p:c(fx.jg[0]),g:c(fx.jg[1]),t:c(fx.jg[2]),
-          animP:anim(fx.jg[0]),animG:anim(fx.jg[1])};},fx);
+          animP:anim(fx.jg[0]),animG:anim(fx.jg[1]),animT:anim(fx.jg[2])};},fx);
 ok("tiga nilai tiga kelas beda",
    look.p==="pw-power"&&look.g==="pw-great"&&look.t==="pw-trash", JSON.stringify(look));
-ok("POWER nyala jalan, GREAT diem", look.animP==="powglow"&&look.animG==="none",
-   look.animP+" / "+look.animG);
+/* dua-duanya gerak, tapi geraknya HARUS beda — itu yang bikin nggak ketuker */
+ok("POWER berkobar + berkedip", /powblaze/.test(look.animP)&&/powflick/.test(look.animP), look.animP);
+ok("GREAT bernapas, bukan berkobar",
+   look.animG==="greatbreath"&&!/blaze|flick/.test(look.animG), look.animG);
+ok("gerak POWER beda dari gerak GREAT", look.animP!==look.animG);
+ok("TRASH diem", look.animT==="none", look.animT);
 ok("prioritas ga ditandain lagi di pool",
    (await p.evaluate(()=>document.querySelectorAll(".pt.p-prio").length))===0);
 ok("kolom kita bersih", m.left==="", m.left);

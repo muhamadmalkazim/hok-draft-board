@@ -4,7 +4,7 @@ const errs=[]; p.on("pageerror",e=>errs.push(e.message));
 p.on("console",m=>{const t=m.text(); if(m.type()==="error"&&!/net::ERR/.test(t)) errs.push(t)});
 await p.goto("http://localhost:8731/hok-draft.html"); await p.waitForTimeout(2800);
 const T=[]; const ok=(n,v,x="")=>{T.push(v);console.log(`${v?"ok  ":"FAIL"} ${n}${x?"   ("+x+")":""}`)};
-const reset=()=>p.evaluate(()=>{poolSheet=poolBlank();poolRender();});
+const reset=(fp="mine")=>p.evaluate(f=>{poolSheet=poolBlank();poolSetFirst(f);poolRender();},fp);
 /* click n times, ALWAYS in the same column — this is how he actually works */
 const spam=(col,n)=>p.evaluate(({col,n})=>{
   for(let i=0;i<n;i++){
@@ -36,21 +36,32 @@ ok("18 langkah: 4 ban + 5 pick TIAP sisi",
 ok("urutannya persis SEQ",
    await p.evaluate(()=>poolCur().log.every((e,i)=>e.s===poolSideAt(poolCur(),i))));
 
-// ===== first pick still comes from the first click's column =====
-await reset();
-await spam("theirs",1); await spam("mine",3);
-log=await p.evaluate(()=>poolCur().log.map(e=>e.s[0]));
-ok("klik pertama di KANAN -> lawan first pick",
-   (await p.evaluate(()=>poolFirst(poolCur())))==="theirs");
-ok("sisanya tetep gantian walau diklik di kiri", log.join("")==="tmtm", log.join(""));
+// ===== first pick is ASKED, not inferred =====
+await p.evaluate(()=>{poolSheet=poolBlank();poolRender();});
+await p.waitForTimeout(300);
+ok("game baru nanya first pick dulu",
+   /first pick atau second/i.test(await p.locator("#poolStatus").textContent()),
+   await p.locator("#poolStatus").textContent());
+ok("belum dijawab -> ga ada yang keklik",
+   (await p.evaluate(()=>document.querySelectorAll(".pt:not(:disabled)").length))===0);
+const n0=await p.evaluate(()=>poolCur().log.length);
+await p.evaluate(()=>{const t=document.querySelector(".pt"); t.disabled=false; t.click();});
+await p.waitForTimeout(300);
+ok("klik paksa pun ditolak sebelum dijawab",
+   (await p.evaluate(()=>poolCur().log.length))===n0);
 
-await reset();
-await spam("mine",1);
-ok("klik pertama di KIRI -> kita first pick",
+await p.locator("#poolStatus button",{hasText:"Second pick"}).click(); await p.waitForTimeout(400);
+ok("jawab 'Second pick' -> lawan yang duluan",
+   (await p.evaluate(()=>poolFirst(poolCur())))==="theirs");
+await spam("mine",4);
+log=await p.evaluate(()=>poolCur().log.map(e=>e.s[0]));
+ok("urutannya kebalik, walau diklik di kiri semua", log.join("")==="tmtm", log.join(""));
+
+await reset("mine");
+ok("jawab 'First pick' -> kita duluan",
    (await p.evaluate(()=>poolFirst(poolCur())))==="mine");
-await p.click("#poolUndo"); await p.waitForTimeout(250);
-ok("undo sampe kosong ngelepas first pick lagi",
-   (await p.evaluate(()=>poolFirst(poolCur())))===null);
+await spam("mine",2);
+ok("ban pertama punya kita", (await p.evaluate(()=>poolCur().log[0].s))==="mine");
 
 // ===== ban both sides, pick own side only (GBP), taken blocks everyone =====
 await reset();
@@ -68,17 +79,21 @@ ok("pick kita kecoret di kolom kita", /p-pick/.test(st.pkL), st.pkL);
 ok("pick kita = redup polos di kolom lawan", /p-gone/.test(st.pkR), st.pkR);
 ok("nanya siapa menang", await p.locator(".hask").isVisible());
 
-await p.locator(".hask button",{hasText:"Kita"}).click(); await p.waitForTimeout(450);
+await p.locator(".hask button",{hasText:"Dominator"}).click(); await p.waitForTimeout(450);
 await p.click("#poolNext"); await p.waitForTimeout(500);
+ok("game 2 nanya lagi",
+   /first pick atau second/i.test(await p.locator("#poolStatus").textContent()),
+   await p.locator("#poolStatus").textContent());
 const g2=await p.evaluate(()=>({fp:poolFirst(poolCur()),n:poolSheet.games.length,
   step:poolStep(poolCur()),
   gbpL:document.querySelectorAll('.poolblk[data-side="mine"] .pt.p-pick').length,
   gbpR:document.querySelectorAll('.poolblk[data-side="theirs"] .pt.p-pick').length,
   ban:document.querySelectorAll(".pt.p-ban").length}));
-ok("game 2 mulai bersih, FP belum ketentu", g2.fp===null&&g2.step===0&&g2.n===2, JSON.stringify(g2));
+ok("game 2 mulai bersih, FP belum dijawab", g2.fp===null&&g2.step===0&&g2.n===2, JSON.stringify(g2));
 ok("ban balik normal di game 2", g2.ban===0, g2.ban);
 ok("GBP nempel 5 tiap sisi", g2.gbpL===5&&g2.gbpR===5, `${g2.gbpL}/${g2.gbpR}`);
 
+await p.evaluate(()=>poolSetFirst("mine")); await p.waitForTimeout(300);
 // ===== a hero we locked by GBP is still clickable when it's THEIR turn =====
 await p.evaluate(()=>{                       // make it the enemy's turn
   const t=document.querySelector('.poolblk[data-side="mine"] .pt:not(:disabled)'); t.click();

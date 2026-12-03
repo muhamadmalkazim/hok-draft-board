@@ -3677,8 +3677,10 @@ function poolFix(v){
    kecatet nge-ban empat kali berturut-turut. Draft nggak gitu: ban sama
    pick emang ganti-ganti, dan SEQ udah tau pola gantiannya.
 
-   Yang masih ditentuin klik cuma SATU hal: klik pertama di game itu nunjuk
-   siapa first pick. Abis itu semuanya ngikut urutan. */
+   Siapa first pick DITANYA di awal tiap game, nggak ditebak dari klik
+   pertama. Dulu ditebak, dan itu salah buat cara kerjanya: kalau semua
+   klik dilakuin dari kolom kiri, tebakannya selalu "kita duluan". Sekali
+   dijawab, 18 langkahnya ngikut urutan. */
 const poolCur=()=>poolSheet.games[poolSheet.g];
 const poolStep=gm=>Math.min(gm.log.length,SEQ.length);
 const poolDone=gm=>poolStep(gm)>=SEQ.length;
@@ -3814,7 +3816,7 @@ function poolPaint(){
     /* `taken` nutup SEMUA yang udah keambil game ini — ban maupun pick, sisi
        mana pun. Tanpa itu petak yang udah kepick masih kebuka tapi klik-nya
        nggak ngapa-ngapain, dan draftnya macet tanpa ngasih tau kenapa. */
-    const locked=fin||taken.has(id)||actGbp;
+    const locked=fin||!gm.first||taken.has(id)||actGbp;
     b.disabled=locked;
     const h=byId.get(id), nm=h?h.name:id;
     const who=act?SIDE_NAME(act):"";
@@ -3875,20 +3877,41 @@ function poolPaint(){
   });
   poolStatus(); poolHist(); poolSim();
 }
+function poolSetFirst(who){
+  const gm=poolCur();
+  if(gm.log.length) return;              /* udah jalan, jangan diubah diem-diem */
+  gm.first=who;
+  poolPaint(); poolSave(true);
+  toast("Game "+(poolSheet.g+1)+": "+(who==="mine"?US+" first pick":US+" second pick")+".");
+}
 function poolStatus(){
   const gm=poolCur(), k=poolStep(gm), fin=poolDone(gm);
   const el=$("poolStatus");
+  /* Sebelum first pick ditentuin, bar status berubah jadi pertanyaan. Ini
+     ditanya tiap game, soalnya sisi emang tuker-tukeran antar game. */
+  if(!fin&&!gm.first){
+    el.textContent=""; el.className="poolstatus p-ask";
+    const q=document.createElement("span");
+    q.textContent="Game "+(poolSheet.g+1)+" — "+US+" first pick atau second?";
+    const a=document.createElement("button"); a.type="button"; a.className="pill sm";
+    a.textContent="First pick"; a.onclick=()=>poolSetFirst("mine");
+    const b2=document.createElement("button"); b2.type="button"; b2.className="pill sm";
+    b2.textContent="Second pick"; b2.onclick=()=>poolSetFirst("theirs");
+    el.append(q,a,b2);
+    $("poolUndo").disabled=poolSheet.g===0;
+    const [m0,t0]=poolScore(); $("poolScore").textContent=m0+" – "+t0;
+    return;
+  }
   if(fin){
     el.textContent=gm.win
       ?"Game "+(poolSheet.g+1)+" selesai — "+SIDE_NAME(gm.win)+" menang"
       :"Game "+(poolSheet.g+1)+" komplit. Siapa yang menang?";
     el.className="poolstatus"+(gm.win?"":" p-ask");
   }else{
-    const ph=poolPhAt(k), fp=poolFirst(gm);
+    const ph=poolPhAt(k);
     el.textContent="Game "+(poolSheet.g+1)+" · "+ph.n+" · langkah "+(k+1)+"/"+SEQ.length
       +" · "+(ph.p==="ban"?"BAN":"PICK")+" giliran "
-      +(fp?SIDE_NAME(poolSideAt(gm,k)).toUpperCase()
-          :"— klik di kolom yang mulai duluan");
+      +SIDE_NAME(poolSideAt(gm,k)).toUpperCase();
     el.className="poolstatus "+(ph.p==="ban"?"p-isban":"p-ispick");
   }
   $("poolUndo").disabled=!gm.log.length&&!gm.win&&poolSheet.g===0;
@@ -4185,7 +4208,7 @@ function poolUndo(){
 function poolClick(col,id){
   const gm=poolCur(), k=poolStep(gm);
   if(k>=SEQ.length) return;
-  if(k===0&&!gm.first) gm.first=col;      /* klik pertama nunjuk first pick */
+  if(!gm.first){ toast("Pilih dulu Dominator first pick apa second."); return; }
   const side=poolSideAt(gm,k), ph=poolPhAt(k);
   if(poolTaken(gm).has(id)) return;
   /* GBP cuma ngalangin PICK. Hero yang tim ini udah pake di game sebelumnya
