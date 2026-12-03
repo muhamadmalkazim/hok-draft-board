@@ -80,8 +80,12 @@ ok("POWER ketandain P ungu di kolom lawan", m.right==="P:pg-power", JSON.stringi
 const look=await p.evaluate(fx=>{
   const c=(i)=>{const e=document.querySelector(`.poolblk[data-side="theirs"] .pt[data-id="${i}"]`);
     return e?[...e.classList].filter(x=>x.startsWith("pw-")).join(""):"?";};
+  /* GREAT animasinya di lapisan ::after, bukan di petaknya — portretnya
+     nutup seluruh petak jadi warnanya harus ditaruh di atas dia */
   const anim=i=>{const e=document.querySelector(`.poolblk[data-side="theirs"] .pt[data-id="${i}"]`);
-    return e?getComputedStyle(e).animationName:"?";};
+    if(!e) return "?";
+    const own=getComputedStyle(e).animationName, aft=getComputedStyle(e,"::after").animationName;
+    return [own,aft].filter(x=>x&&x!=="none").join("+")||"none";};
   return {p:c(fx.jg[0]),g:c(fx.jg[1]),t:c(fx.jg[2]),
           animP:anim(fx.jg[0]),animG:anim(fx.jg[1]),animT:anim(fx.jg[2])};},fx);
 ok("tiga nilai tiga kelas beda",

@@ -3631,7 +3631,7 @@ window.addEventListener("error",e=>{
 const US="Dominator";
 const THEM=()=>(poolSheet&&poolSheet.vs&&poolSheet.vs.trim())||"Lawan";
 const SIDE_NAME=s=>s==="mine"?US:THEM();
-const POOL_SIDES=[["mine","b"],["theirs","r"]];
+const POOL_SIDES=[["mine"],["theirs"]];
 const OTHER=s=>s==="mine"?"theirs":"mine";
 let poolSheet=null, poolTimer=null, poolListOpen=false, poolTouched=false;
 
@@ -3682,6 +3682,15 @@ function poolFix(v){
    klik dilakuin dari kolom kiri, tebakannya selalu "kita duluan". Sekali
    dijawab, 18 langkahnya ngikut urutan. */
 const poolCur=()=>poolSheet.games[poolSheet.g];
+/* Tata letaknya ngikut SISI DRAFT, bukan siapa yang punya. First pick di
+   kiri/atas, second pick di kanan/bawah — sama kayak layar draft beneran.
+   Dulu Dominator dipatok selalu di kiri, dan pas Dominator second pick
+   layarnya jadi kebalik dari yang dilihat di game. */
+function poolOrder(gm){
+  const f=(gm&&gm.first)||"mine";
+  return [f,OTHER(f)];
+}
+const poolSlot=(gm,side)=>poolOrder(gm).indexOf(side);   /* 0 = first pick */
 const poolStep=gm=>Math.min(gm.log.length,SEQ.length);
 const poolDone=gm=>poolStep(gm)>=SEQ.length;
 const poolFirst=gm=>gm.first||null;
@@ -3756,9 +3765,9 @@ function poolSave(now){
 function poolLane(lane){ return heroes.filter(h=>lanesOf(h)[0]===lane).sort(heroOrder); }
 function poolBuild(){
   const box=$("poolBoard"); box.textContent="";
-  POOL_SIDES.forEach(([side,tone])=>{
+  POOL_SIDES.forEach(([side])=>{
     const blk=document.createElement("section");
-    blk.className="poolblk "+tone; blk.dataset.side=side;
+    blk.className="poolblk"; blk.dataset.side=side;
     const hd=document.createElement("div"); hd.className="poolhd";
     const t=document.createElement("b"); t.className="pname"; t.dataset.side=side;
     t.textContent="Pool "+SIDE_NAME(side);
@@ -3792,7 +3801,7 @@ function poolPaint(){
   const picks={mine:poolPicks("mine"),theirs:poolPicks("theirs")};
 
   const mk={mine:poolMarks("mine"),theirs:poolMarks("theirs")};
-  const pw=foePower();
+  const pw={mine:teamPower(usTeam()),theirs:teamPower(foeTeam())};
   [...$("poolBoard").querySelectorAll(".pt")].forEach(b=>{
     const side=b.dataset.side, id=b.dataset.id;
     /* Urutan ini sengaja: ban menang atas coretan seri. Hero bisa dua-duanya
@@ -3849,20 +3858,28 @@ function poolPaint(){
     /* Tanda hero andalan cuma ditaruh di kolom LAWAN. Di kolom kita nggak
        ada artinya — yang mau dijawab itu "hero ini bahaya kalau kebuka buat
        mereka", bukan "kita bisa pake ini". */
-    /* Nilai power cuma ditaruh di kolom LAWAN. Di kolom kita nggak ada
-       artinya — yang mau dijawab itu "hero ini bahaya kalau kebuka buat
-       mereka", atau justru "aman, mereka jelek pake ini". */
-    const grade=(side==="theirs"&&!locked)?pw.get(id):null;
+    /* Tiap kolom baca papan power TIM-nya sendiri. Di kolom lawan artinya
+       "hero ini bahaya kalau kebuka buat mereka"; di kolom kita artinya
+       "ini yang kita jago". Dua-duanya kepake pas draft. */
+    const grade=locked?null:(pw[side].get(id)||null);
     let pb=b.querySelector(".ppow");
     if(grade&&POW_MARK[grade]){
       if(!pb){ pb=document.createElement("span"); pb.className="ppow"; b.appendChild(pb); }
       pb.textContent=POW_MARK[grade][0];
       pb.className="ppow pg-"+grade;
-      b.title+=" · "+POW_MARK[grade][1];
+      b.title+=" · "+(side==="mine"?POW_MARK[grade][2]:POW_MARK[grade][1]);
     }else if(pb) pb.remove();
     POW_DEF.forEach(([k])=>b.classList.toggle("pw-"+k,grade===k));
   });
   POOL_SIDES.forEach(([side])=>{
+    const blk0=$("poolBoard").querySelector('.poolblk[data-side="'+side+'"]');
+    if(blk0){
+      const slot=poolSlot(gm,side);
+      blk0.style.order=slot;
+      /* biru = first pick, merah = second — warnanya nandain SISI, bukan tim */
+      blk0.classList.toggle("b",slot===0);
+      blk0.classList.toggle("r",slot===1);
+    }
     const nm2=$("poolBoard").querySelector('.pname[data-side="'+side+'"]');
     if(nm2) nm2.textContent="Pool "+SIDE_NAME(side);
     const el=$("poolBoard").querySelector('.pn[data-side="'+side+'"]');
@@ -3935,24 +3952,31 @@ function poolStatus(){
    diabaikan) soalnya nama diketik tangan tiap scrim dan "HYVE " sama "hyve"
    itu tim yang sama. */
 const teamKey=x=>String(x||"").trim().toLowerCase().replace(/\s+/g," ");
-function foeTeam(){
-  const q=teamKey(poolSheet&&poolSheet.vs);
+function teamByName(q0){
+  const q=teamKey(q0);
   if(!q) return null;
   return teams.find(t=>teamKey(t.name)===q)
       || teams.find(t=>teamKey(t.name).startsWith(q)&&q.length>=3)
       || null;
 }
+const foeTeam=()=>teamByName(poolSheet&&poolSheet.vs);
+/* Papan power kita sendiri, kalau Dominator kedaftar sebagai tim di tab Tim.
+   Dulu tanda power cuma dipasang di kolom lawan — keliru: pas lagi milih
+   pick, "hero apa yang KITA jago" itu pertanyaan yang sama pentingnya. */
+const usTeam=()=>teamByName(US);
 /* heroId -> nilai dari papan power tim itu ("power" / "great" / "trash") */
-const POW_MARK={power:["P","Hero power mereka"],great:["G","Mereka bagus pake ini"],
-                trash:["T","Mereka lemah pake ini"]};
-function foePower(){
-  const out=new Map(), t=foeTeam();
+const POW_MARK={power:["P","Hero power mereka","Hero power kita"],
+                great:["G","Mereka bagus pake ini","Kita bagus pake ini"],
+                trash:["T","Mereka lemah pake ini","Kita lemah pake ini"]};
+function teamPower(t){
+  const out=new Map();
   if(!t||!t.power) return out;
   LANES.forEach(l=>POW_DEF.forEach(([k])=>{
     arr(t.power[l]&&t.power[l][k]).forEach(id=>out.set(id,k));
   }));
   return out;
 }
+const foePower=()=>teamPower(foeTeam());
 function poolSideP(gm,side){ return gm.log.filter(e=>e.s===side&&e.ph[0]==="p").map(e=>e.id); }
 function poolMarks(side){
   const gm=poolCur();
@@ -3994,7 +4018,7 @@ function poolWhy(x,side){
    Strip lane di bawah tiap sisi itu tambahan: satu-satunya pertanyaan yang
    nggak kejawab dari deretan portrait adalah "posisi apa yang belum keisi",
    dan laneAssign udah bisa jawab itu. */
-const SIM_SIDES=[["mine","b"],["theirs","r"]];
+const SIM_SIDES=[["mine"],["theirs"]];
 function simSlot(h,big,lane){
   const d=document.createElement("div");
   d.className="dslot"+(big?" big":"")+(h?" on":"");
@@ -4018,8 +4042,10 @@ function poolSim(){
     +(fin?(gm.win?SIDE_NAME(gm.win)+" menang":"komplit"):ph.n);
   $("simPhase").className="simphase"+(fin?"":" "+(ph.p==="ban"?"p-isban":"p-ispick"));
 
-  SIM_SIDES.forEach(([side,tone])=>{
-    const col=document.createElement("section"); col.className="dside "+tone;
+  SIM_SIDES.forEach(([side])=>{
+    const slot=poolSlot(gm,side);
+    const col=document.createElement("section");
+    col.className="dside "+(slot===0?"b":"r"); col.style.order=slot;
     const hd=document.createElement("div"); hd.className="dhd";
     const t=document.createElement("b"); t.textContent=SIDE_NAME(side);
     const f=poolFirst(gm);
@@ -4101,8 +4127,8 @@ function poolHist(){
     bb.onclick=e=>{ e.stopPropagation(); openGameBoard(gi); };
     hd.append(t,r,fp,bb); c.appendChild(hd);
 
-    ["mine","theirs"].forEach(side=>{
-      const row=document.createElement("div"); row.className="hside "+(side==="mine"?"b":"r");
+    poolOrder(gm).forEach((side,slot)=>{
+      const row=document.createElement("div"); row.className="hside "+(slot===0?"b":"r");
       const lab=document.createElement("span"); lab.className="hlab";
       lab.textContent=SIDE_NAME(side);
       const pk=document.createElement("div"); pk.className="hicons";

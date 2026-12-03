@@ -1502,14 +1502,22 @@ body.ddon{cursor:grabbing;user-select:none}
 .pt.pw-power:hover{transform:none}
 .pt.pw-power .ph{filter:saturate(1.3) brightness(1.1)}
 
-/* GREAT: merahnya tetap, yang gerak cuma pekatnya. Nggak bercincin dan
-   nggak berkobar, jadi di frame mana pun nggak kelihatan kayak POWER. */
+/* GREAT: merahnya tetap, yang naik-turun cuma pekatnya. Nggak bercincin dan
+   nggak berkobar, jadi di frame mana pun nggak ketuker sama POWER.
+
+   Merahnya dipasang sebagai lapisan DI ATAS portretnya, bukan sebagai
+   background petaknya. Portretnya nutup seluruh petak, jadi background di
+   belakangnya cuma keintip lewat sisa transparansi — di petak 35px itu
+   nyaris nggak kelihatan, dan tandanya kebaca cuma sebagai huruf. */
 @keyframes greatbreath{
-  0%,100%{background:#8e1f1a;box-shadow:var(--lift-sm)}
-  50%    {background:#e8463d;box-shadow:var(--lift-sm),0 0 16px 3px rgba(232,70,61,.5)}
+  0%,100%{opacity:.26}
+  50%    {opacity:.66}
 }
-.pt.pw-great{animation:greatbreath 2.3s ease-in-out infinite;z-index:3}
-.pt.pw-great .ph{opacity:.8}
+.pt.pw-great{box-shadow:var(--lift-sm);z-index:3}
+.pt.pw-great::after{content:"";position:absolute;inset:0;z-index:2;
+  pointer-events:none;border-radius:inherit;background:#e0342b;
+  animation:greatbreath 1.9s ease-in-out infinite}
+.pt.pw-great .ph{filter:saturate(1.15)}
 
 .pt.pw-trash{opacity:.72}
 .pt.pw-trash .ph{filter:grayscale(.55)}
@@ -1520,5 +1528,5 @@ body.ddon{cursor:grabbing;user-select:none}
   .pt.pw-power{animation:none;
     box-shadow:inset 0 0 0 2px #ff5a2e,0 0 16px 5px rgba(255,120,30,.8),
                0 0 34px 13px rgba(190,60,255,.45)}
-  .pt.pw-great{animation:none;background:#c2332b}
+  .pt.pw-great::after{animation:none;opacity:.42}
 }
