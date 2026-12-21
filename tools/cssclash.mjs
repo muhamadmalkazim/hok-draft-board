@@ -14,7 +14,7 @@ const GEO=["width","height","position","display","flex","grid-template-columns",
            "aspect-ratio","inset","top","left","right","bottom"];
 const b=await chromium.launch();
 const p=await (await b.newContext({viewport:{width:1600,height:1000}})).newPage();
-await p.goto("http://localhost:8731/hok-draft.html"); await p.waitForTimeout(2800);
+await p.goto("http://localhost:8731/index.html"); await p.waitForTimeout(2800);
 
 const views=["pool","hero","rel","tier","board","team"];
 const all=[];

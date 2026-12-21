@@ -2,7 +2,7 @@ import pw from "/opt/npm-tools/node_modules/playwright/index.js"; const { chromi
 const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1700,height:1050}});
 const errs=[]; p.on("pageerror",e=>errs.push(e.message));
 p.on("console",m=>{const t=m.text(); if(m.type()==="error"&&!/net::ERR/.test(t)) errs.push(t)});
-await p.goto("http://localhost:8731/hok-draft.html"); await p.waitForTimeout(2800);
+await p.goto("http://localhost:8731/index.html"); await p.waitForTimeout(2800);
 const T=[]; const ok=(n,v,x="")=>{T.push(v);console.log(`${v?"ok  ":"FAIL"} ${n}${x?"   ("+x+")":""}`)};
 
 const fx=await p.evaluate(()=>{

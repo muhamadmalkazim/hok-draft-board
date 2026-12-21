@@ -2,7 +2,7 @@ import pw from "/opt/npm-tools/node_modules/playwright/index.js"; const { chromi
 const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1700,height:1000}});
 const errs=[]; p.on("pageerror",e=>errs.push(e.message));
 p.on("console",m=>{const t=m.text(); if(m.type()==="error"&&!/net::ERR/.test(t)) errs.push(t)});
-await p.goto("http://localhost:8731/hok-draft.html"); await p.waitForTimeout(2800);
+await p.goto("http://localhost:8731/index.html"); await p.waitForTimeout(2800);
 const T=[]; const ok=(n,v,x="")=>{T.push(v);console.log(`${v?"ok  ":"FAIL"} ${n}${x?"   ("+x+")":""}`)};
 
 // ===== 4. tab bar: only Draft + Tim visible, rest in a dropdown =====
@@ -26,7 +26,7 @@ ok("balik ke Draft, dropdown normal lagi",
    (await p.evaluate(()=>document.getElementById("moreBtn").textContent.trim()))==="Lainnya ▾");
 
 // ===== 1. Dominator identity =====
-await p.evaluate(()=>{poolSheet=poolBlank();poolRender();});
+await p.evaluate(()=>{poolSheet=poolBlank(); poolSetFirst("mine");poolRender();});
 let nm=await p.evaluate(()=>[...document.querySelectorAll(".pname")].map(e=>e.textContent));
 ok("pool kita bernama Dominator", nm[0]==="Pool Dominator", nm.join(" | "));
 ok("lawan default 'Lawan'", nm[1]==="Pool Lawan", nm[1]);
@@ -50,7 +50,7 @@ ok("rasio papan ngikut map", Math.abs(map.ar-map.want)<0.001, map.ar+" vs "+map.
 ok("tombol upload map udah ga ada", !map.uploadBtn&&!map.fileInput, JSON.stringify(map));
 
 // ===== 2. per-game board, auto-filled =====
-await p.evaluate(()=>{setView("pool"); poolSheet=poolBlank(); poolSheet.vs="HYVE"; poolRender();
+await p.evaluate(()=>{setView("pool"); poolSheet=poolBlank(); poolSetFirst("mine"); poolSheet.vs="HYVE"; poolRender();
   for(let i=0;i<18;i++){
     const t=document.querySelector('.poolblk[data-side="mine"] .pt:not(:disabled)');
     if(t)t.click();}});

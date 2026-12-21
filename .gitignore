@@ -2,3 +2,7 @@
 Thumbs.db
 node_modules/
 hok-draft.html
+
+# keluaran harness (screenshot, file sementara)
+tools/out/
+tools/*.png

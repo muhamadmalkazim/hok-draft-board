@@ -8,9 +8,10 @@ key that must never reach client code.
 """
 import hashlib, pathlib, re, subprocess, sys
 
-SRC = pathlib.Path("/home/claude/standalone")
-OUT = SRC / "hok-draft.html"
 HERE = pathlib.Path(__file__).parent
+ROOT = HERE.parent
+SRC = ROOT / "src"          # sumber: template + css + js + map
+OUT = ROOT / "index.html"   # hasil build — INI yang dilayani ke browser
 
 
 def die(msg):
@@ -94,4 +95,4 @@ for gate in ["dupcheck.js", "scopecheck.js", "idcheck.js", "tdzcheck.js"]:
         print(r.stdout + r.stderr)
         die(gate + " nolak build ini")
 
-print("built hok-draft.html %.1f KB | versi %s" % (OUT.stat().st_size / 1024, ver))
+print("built index.html %.1f KB | versi %s" % (OUT.stat().st_size / 1024, ver))
